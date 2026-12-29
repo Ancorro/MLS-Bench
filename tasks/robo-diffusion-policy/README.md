@@ -1,22 +1,9 @@
-# robo-diffusion-policy
+# Robot diffusion policy
 
-## Status
-🚧 Work in Progress
+**Measurements pending.** Historical returns could omit the terminal reward or include rewards from a reset episode. The grader now counts the first episode only, up to 1,000 steps.
 
-Core structure created:
-- ✅ task_description.md
-- ✅ config.json
-- ✅ parser.py
-- ✅ Training scripts
-- ⏳ Template and baselines (to be implemented)
+Re-evaluate Diffusion Q-Learning, Implicit Diffusion Q-Learning and Diffusion Policy on Hopper, Walker2d and HalfCheetah using matching checkpoints.
 
-## Baselines
-- dql: Diffusion Q-Learning - Combines diffusion policy with Q-learning
-- idql: Implicit Q-Learning with Diffusion - Uses implicit Q-learning
-- diffusion_policy: Diffusion Policy - Pure behavior cloning with diffusion
+[Task instructions](task_description.md) · [Scoring rules](score_spec.py) · [Configured references](config.json) · [All known issues](../../README.md#known-task-issues)
 
-## Next Steps
-1. Create custom_template.py with editable region
-2. Create mid_edit.py
-3. Implement baseline edit files
-4. Test with CleanDiffuser
+*AI-sourced: Assisted by AI agents.*

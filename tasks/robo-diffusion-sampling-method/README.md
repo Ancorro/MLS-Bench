@@ -1,22 +1,9 @@
-# robo-diffusion-sampling-method
+# Robot diffusion sampling
 
-## Status
-🚧 Work in Progress
+**Measurements pending.** Historical returns could omit the terminal reward or include rewards from a reset episode. The grader now counts the first episode only, up to 1,000 steps.
 
-Core structure created:
-- ✅ task_description.md
-- ✅ config.json
-- ✅ parser.py
-- ✅ Training scripts
-- ⏳ Template and baselines (to be implemented)
+Re-evaluate the default 100-step DDPM, 20-step DDIM and 10-step DPM-Solver++ on Hopper, Walker2d and HalfCheetah using matching checkpoints. Record the measured denoiser counts as well.
 
-## Baselines
-- ddpm: DDPM sampling with 100 steps - Standard but slow
-- ddim: DDIM sampling with 20 steps - Faster deterministic sampling
-- dpm_solver: DPM-Solver++ with 10 steps - Fastest high-quality sampling
+[Task instructions](task_description.md) · [Scoring rules](score_spec.py) · [Configured references](config.json) · [All known issues](../../README.md#known-task-issues)
 
-## Next Steps
-1. Create custom_template.py with editable region
-2. Create mid_edit.py
-3. Implement baseline edit files
-4. Test with CleanDiffuser
+*AI-sourced: Assisted by AI agents.*

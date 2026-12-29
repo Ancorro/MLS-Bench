@@ -23,7 +23,7 @@ The `MLP` class in `nanoGPT/custom_pretrain.py`:
 
 ### Interface contract
 - The MLP must accept input of shape `(B, T, n_embd)` and return output of the same shape.
-- Do not depend on changes to attention, normalization, the dataset, optimizer schedule, or evaluation scripts.
+- Do not depend on changes to attention, normalization, the dataset, optimizer schedule implementation, or evaluation scripts.
 
 ## Reference baselines
 - `swiglu` — SwiGLU with reduced hidden width.
@@ -66,7 +66,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: """
      4: 
      5: import math

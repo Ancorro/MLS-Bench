@@ -8,6 +8,8 @@ multiple operations to reduce memory bandwidth and improve throughput
 while maintaining or improving model quality.
 
 ## What You Can Modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 
 The `fused_mlp_forward` function in `custom_pretrain.py`:
 
@@ -29,16 +31,14 @@ The MLP class calls this function and handles dropout separately.
 
 ## Evaluation
 
-- Metrics: validation loss (cross-entropy, lower is better) and MLP
-  kernel throughput — kernel optimizations that also change the
-  activation function may improve loss
+- The score combines validation loss and WikiText-2 and LAMBADA perplexity (lower is better) with downstream accuracy (higher is better). Kernel speed is reported separately and does not affect the score.
 - Throughput is `mlp_speedup`, measured after training by a fixed
   benchmark: the forward+backward time of the unfused PyTorch GELU MLP
   (the unmodified `fused_mlp_forward`) divided by that of your
   `fused_mlp_forward`, both under `torch.compile` and bf16 autocast at the
-  training shape on the same GPU (higher is better; > 1 means faster than
+  default shape (32,768 tokens, width 1024) on the same GPU (higher is better; > 1 means faster than
   the unfused reference)
 - Model: GPT-2 Medium (24L/16H/1024D, ~355M params)
-- Dataset: FineWeb 10B (GPT-2 tokenizer), ~7.1B tokens (D=20N
+- Dataset: Nemotron-ClimbMix (GPT-2 tokenizer), ~7.1B tokens (D=20N
   Chinchilla-optimal)
-- Training: 13535 iterations, BSZ=64, GA=8, 2-GPU DDP
+- **Training**: Steps 0 through 13,535 inclusive (13,536 optimizer steps). The default uses 4 H100 GPUs with 32 sequences per GPU per micro-batch (`GRAD_ACCUM=16`). The H200 profile uses 2 GPUs with 64 sequences each (`GRAD_ACCUM=8`). The loop divides `GRAD_ACCUM` by the GPU count, giving 4 micro-batches per GPU and 512 sequences per update in either profile.

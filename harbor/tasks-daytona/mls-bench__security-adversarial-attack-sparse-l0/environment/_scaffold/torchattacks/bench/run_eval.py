@@ -126,7 +126,8 @@ def main() -> None:
         # High-severity fix: pass a fresh deep copy so user code cannot tamper with
         # score_model's weights, BatchNorm statistics, or forward hooks.
         attack_model = copy.deepcopy(score_model)
-        adv_images = run_attack(attack_model, images, labels, args.pixels, device, n_classes)
+        # Keep the original inputs and labels intact for scoring in-place methods.
+        adv_images = run_attack(attack_model, images.clone(), labels.clone(), args.pixels, device, n_classes)
         del attack_model
 
         if adv_images.shape != images.shape:

@@ -73,7 +73,7 @@ class Parser(OutputParser):
                 preds = np.frombuffer(base64.b64decode(payload), dtype=np.float64)
             except Exception:
                 continue
-            if preds.shape[0] != int(n_s):
+            if preds.shape[0] != int(n_s) or not np.isfinite(preds).all():
                 continue
             try:
                 y_test = dgp.truth(cmd_label, seed)

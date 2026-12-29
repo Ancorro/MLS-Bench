@@ -3602,8 +3602,6 @@ def cmd_score(args: argparse.Namespace) -> int:
         (out_dir / "score_error.txt").write_text("no metrics extracted from logs\n")
         return 0
 
-    mean_metrics = _aggregate_metrics(valid_metrics)
-
     # Score via mlsbench DSL against task's score_spec.py + anchors.
     anchors = BaselineAnchors(task_meta)
     spec = load_expanded_spec(task_meta, anchors)
@@ -3612,6 +3610,29 @@ def cmd_score(args: argparse.Namespace) -> int:
         (out_dir / "score_error.txt").write_text("score_spec missing or invalid\n")
         return 0
 
+    # Validate each seed against the scoring terms before any averaging.
+    # An empty setup log is fine, but a missing objective or constraint is
+    # not. Otherwise the mean can silently exclude an unfavorable result.
+    required_metrics = set()
+    for setting in spec.settings.values():
+        names = [name for name, _ in setting.terms] + list(setting.constraints)
+        required_metrics.update(spec.terms[name].metric for name in names)
+    missing = []
+    for seed in _config_seeds(config):
+        record = per_seed_metrics.get(seed, {})
+        for metric in sorted(required_metrics):
+            try:
+                valid = math.isfinite(float(record.get(metric)))
+            except (ValueError, TypeError, OverflowError):
+                valid = False
+            if not valid:
+                missing.append(f"seed {seed}: missing or nonfinite {metric}")
+    if missing:
+        reward_out.write_text("0\n")
+        (out_dir / "score_error.txt").write_text("\n".join(missing) + "\n")
+        return 0
+
+    mean_metrics = _aggregate_metrics(valid_metrics)
     combined = score_record(spec, mean_metrics, anchors)
     # combined_score is meant to be roughly in [0, 1]; clip defensively.
     if combined is None or combined != combined:  # NaN check

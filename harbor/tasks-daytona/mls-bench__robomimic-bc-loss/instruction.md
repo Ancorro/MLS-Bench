@@ -22,7 +22,7 @@ Interface:
 - **Output**: scalar loss tensor
 - The default implementation is negative log-likelihood: `-dist.log_prob(target_actions).mean()`
 
-You may add parameters to `__init__`, define helper methods, and use any PyTorch operations. The `dist` object supports `.log_prob()`, `.sample()`, `.component_distribution`, and `.mixture_distribution`.
+The runner constructs `CustomBCLoss(action_dim=7)` lazily. Any extra constructor arguments need defaults. The policy optimizer does not update parameters created on the loss module. You may define helper methods and use PyTorch operations. The `dist` object supports `.log_prob()`, `.sample()`, `.component_distribution`, and `.mixture_distribution`.
 
 
 ## Your Workspace

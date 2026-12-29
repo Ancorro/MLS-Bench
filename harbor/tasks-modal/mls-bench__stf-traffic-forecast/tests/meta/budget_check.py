@@ -29,6 +29,8 @@ def load_module(path, name=None):
     name = name or f"_mod_{hash(path)}"
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
+    # Dataclasses with postponed annotations resolve types through sys.modules.
+    sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
 
@@ -106,8 +108,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
         os.unlink(tmp_path)
 
 if not baseline_params:
-    print("WARNING: no baselines could be evaluated, skipping budget check")
-    sys.exit(0)
+    sys.exit("FAILED: no reference model could be counted for the parameter budget")
 
 max_baseline = max(baseline_params.values())
 max_name = max(baseline_params, key=baseline_params.get)

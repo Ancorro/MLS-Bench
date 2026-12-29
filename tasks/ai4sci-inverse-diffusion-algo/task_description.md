@@ -34,4 +34,4 @@ The algorithm is tested on three scientific inverse problems:
 Higher PSNR/SSIM is better; lower LPIPS is better.
 
 ## Editable Region
-The entire `InverseBench/algo/custom.py` file is editable. You may define any helper classes/functions within this file.
+You may edit both `InverseBench/algo/custom.py` and `InverseBench/configs/algorithm/custom.yaml` in full. Define helper classes or functions in the Python file and set algorithm parameters in the YAML file.

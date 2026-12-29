@@ -55,8 +55,10 @@ sparse-reward Atari environments, including:
 Reported metrics:
 - `eval_return` — mean evaluation episodic return at the fixed training
   budget.
-- `auc` — area under the evaluation-return curve across training.
-- `nonzero_rate` — fraction of evaluation episodes with a positive
+- `best_eval_return` — highest mean return across evaluations.
+- `auc` — trapezoidal area under the evaluation-return curve from the
+  first to the last evaluation, divided by the final training step.
+- `nonzero_rate` — fraction of final evaluation episodes with a positive
   episodic return (a negative return, e.g. from hitting hazards, does
   not count).
 

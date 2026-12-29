@@ -1,10 +1,10 @@
-# Time Scheduler for Diffusion Bridge Models (NFE = 5)
+# Time Scheduler for Diffusion Bridge Models (NFE = 3 or 5)
 
 ## Objective
 
 Design a novel time schedule for diffusion bridge sampling that improves
 generation quality (lower FID) over standard schedules under an extremely
-small denoiser-call budget (NFE = 5).
+small denoiser-call budget (NFE = 3 or 5).
 
 ## Background
 
@@ -45,7 +45,7 @@ def get_sigmas_uniform(n, t_min, t_max, device="cpu"):
       3. Terminal:      the final element (index n) must equal t_min exactly.
       4. Device:        the returned tensor must live on the requested device.
     """
-    # For this task, n = 5 (NFE = 5).
+    # Use the supplied n. Evaluation uses budgets of 3 and 5.
     # Implement your schedule formulation here.
     ...
 ```
@@ -62,8 +62,8 @@ def get_sigmas_uniform(n, t_min, t_max, device="cpu"):
 ## Evaluation
 
 The benchmark runs the bridge sampler with the candidate schedule on
-image-to-image workloads. The active budget is **NFE = 5** denoiser calls per
-sample. Metric: **FID**, lower is better.
+image-to-image workloads. The runner fixes the budget at **3 or 5** denoiser calls per
+sample, depending on the workload. Metric: **FID**, lower is better.
 
 The proposed schedule should generalize across workloads rather than encode
 constants tuned for a single dataset. Do not change the sampler update rule,

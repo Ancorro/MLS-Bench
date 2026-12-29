@@ -35,7 +35,7 @@ The DEAP library (`deap.base`, `deap.creator`, `deap.tools`) is available. You m
 ## Baselines (paper-cited reference implementations)
 - **ga_sbx** — Genetic Algorithm with Simulated Binary Crossover and Polynomial Mutation (Deb and Agrawal, 1995); paper-default `eta_c = eta_m = 20`, mutation probability `1/n`.
 - **de** — Classical DE/rand/1/bin (Storn and Price, 1997); paper-default `F = 0.5`, `CR = 0.9`.
-- **lshade** — L-SHADE (Tanabe and Fukunaga, IEEE CEC 2014); paper-default initial population `18 * n`, archive size `2.6 * pop`, history memory `H = 6`, linear population reduction to `N_min = 4`.
+- **lshade** — L-SHADE (Tanabe and Fukunaga, IEEE CEC 2014); initial population `pop_size`, archive trimmed to the current population size before each reduction, history memory `H = 6`, linear population reduction to `N_min = 4`.
 
 
 ## Your Workspace

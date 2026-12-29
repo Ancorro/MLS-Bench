@@ -162,7 +162,7 @@ def _normalize_mask(mask, b, h, n, device):
             f"attended) or None for dense, got {type(mask).__name__}"
             + (f" dtype={mask.dtype}" if isinstance(mask, torch.Tensor) else "")
         )
-    if mask.dim() < 2 or mask.dim() > 4 or tuple(mask.shape[-2:]) != (n, n):
+    if mask.dim() > 4 or any(size not in (1, n) for size in mask.shape[-2:]):
         raise RuntimeError(
             f"SparseAttention.last_mask must have shape broadcastable to "
             f"(B, H, N, N) = ({b}, {h}, {n}, {n}), got {tuple(mask.shape)}"
@@ -173,7 +173,7 @@ def _normalize_mask(mask, b, h, n, device):
             f"SparseAttention.last_mask must have shape broadcastable to "
             f"(B, H, N, N) = ({b}, {h}, {n}, {n}), got {tuple(mask.shape)}"
         )
-    return m.to(device)
+    return m.to(device).expand(-1, -1, n, n)
 
 
 def _mask_density(m, b, h, n, device):
@@ -200,6 +200,8 @@ def _verify_output(out, m, q_rows, k, v, rows, scale, shape):
             f"({b}, {h}, {n}, {d}) tensor, got "
             f"{tuple(out.shape) if isinstance(out, torch.Tensor) else type(out).__name__}"
         )
+    if out.dtype != q_rows.dtype:
+        raise RuntimeError("SparseAttention.forward must preserve the input dtype")
     o = out[:, :, rows, :].double()
     if not torch.isfinite(o).all():
         raise RuntimeError("SparseAttention output has NaN/inf on verified rows")

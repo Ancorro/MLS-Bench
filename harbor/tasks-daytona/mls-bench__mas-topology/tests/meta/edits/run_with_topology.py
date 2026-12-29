@@ -6,6 +6,8 @@ Instead of reading hardcoded edges from config.yaml, this script:
 3. Proceeds with normal MacNet Graph construction and execution
 """
 import argparse
+from graphlib import TopologicalSorter
+from operator import index
 import os
 import sys
 import yaml
@@ -41,7 +43,15 @@ def main():
 
     # Generate topology from custom_topology module
     node_num = int(os.environ.get("NODE_NUM", args.node_num))
-    edges = generate_topology(node_num)
+    edges = [(index(src), index(tgt)) for src, tgt in generate_topology(node_num)]
+    # Only the edges are passed to Graph. Missing agents would silently
+    # change the evaluation budget. Node numbers need not be topological.
+    if {node for edge in edges for node in edge} != set(range(node_num)):
+        raise ValueError("Topology must include exactly the requested agent IDs")
+    order = TopologicalSorter()
+    for src, tgt in edges:
+        order.add(tgt, src)
+    order.prepare()  # raises CycleError before agent deployment
 
     # Convert edges to config.yaml format: ['0->1', '0->2', ...]
     graph_strings = [f"{src}->{tgt}" for src, tgt in edges]

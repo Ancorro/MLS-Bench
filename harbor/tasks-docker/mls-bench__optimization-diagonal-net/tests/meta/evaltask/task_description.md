@@ -46,13 +46,13 @@ Settings exercised by the harness include:
 - **d200_k20_a1e3**: d=200, k=20, alpha=1e-3, delta=0.5.
 - **d500_k10_a1e3**: d=500, k=10, alpha=1e-3, delta=0.5.
 - **d500_k10_a5e1**: d=500, k=10, alpha=0.5, delta=0.5 — identical (d, k) to the
-  setting above, so the initialisation scale `alpha` is the ONLY difference.
+  setting above, with a larger initialisation scale `alpha` and a higher search limit.
   Small alpha trains in the rich regime (implicit bias toward sparse solutions);
   alpha=0.5 is close to the lazy / kernel regime, where the bias is instead
   ell-2-like. An optimizer tuned for one regime need not win in the other.
 - A larger-scale setting at d=10000, k=50, alpha=1.0.
 
-For each setting, the benchmark performs a coarse-to-fine search over training-set sizes `n ∈ {50, 75, ..., 1600}` (with the larger setting using a wider range) to find the smallest `n*` where recovery succeeds on at least 4 of 5 seeds. Recovery means test MSE < 1.0 at the time training stops.
+For each setting, the benchmark performs a coarse-to-fine search over training-set sizes `n ∈ {50, 75, ..., 1600}` (extended to 2000 for both settings with alpha ≥ 0.5) to find the smallest `n*` where recovery succeeds on at least 4 of 5 seeds. Recovery means test MSE < 1.0 at the time training stops.
 
 **Metric**: `score = -log2(n*)` per setting (higher is better — fewer samples needed).
 

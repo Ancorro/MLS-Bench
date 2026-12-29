@@ -46,19 +46,33 @@ def apply_ops(lines, ops, filename):
 
 
 def count_torch_params(obj):
-    """Count total torch.nn parameters across all nn.Module attributes of obj."""
-    total = 0
+    """Count each parameter once, including modules in ordinary containers."""
+    pending = [obj]
     seen = set()
-    for attr_name in dir(obj):
-        if attr_name.startswith("__"):
+    total = 0
+    while pending:
+        value = pending.pop()
+        if id(value) in seen:
             continue
-        try:
-            attr = getattr(obj, attr_name)
-        except Exception:
-            continue
-        if isinstance(attr, torch.nn.Module) and id(attr) not in seen:
-            seen.add(id(attr))
-            total += sum(p.numel() for p in attr.parameters())
+        seen.add(id(value))
+        if isinstance(value, torch.nn.Parameter):
+            total += value.numel()
+        elif isinstance(value, dict):
+            pending.extend(value.values())
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            pending.extend(value)
+        elif isinstance(value, torch.nn.Module):
+            # Registered parameters and submodules live in the module's
+            # dictionaries. Include plain lists of layers attached to it too.
+            pending.extend(vars(value).values())
+        elif value is obj:
+            # Keep supporting class attributes and slots on non-module wrappers.
+            for name in dir(obj):
+                if not name.startswith("__"):
+                    try:
+                        pending.append(getattr(obj, name))
+                    except Exception:
+                        continue
     return total
 
 
@@ -108,8 +122,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
 neural_baselines = {k: v for k, v in baseline_params.items() if v > 0}
 
 if not neural_baselines:
-    print("WARNING: no neural baselines found, skipping budget check")
-    sys.exit(0)
+    sys.exit("Cannot establish the parameter budget: no neural baseline could be evaluated.")
 
 max_baseline = max(neural_baselines.values())
 max_name = max(neural_baselines, key=neural_baselines.get)

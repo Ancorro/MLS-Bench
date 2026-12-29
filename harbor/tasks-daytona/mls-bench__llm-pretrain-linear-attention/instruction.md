@@ -15,7 +15,9 @@ Standard transformer attention has O(n²) compute and memory in sequence length.
 - **DeltaNet** — Yang et al., 2024, arXiv:2406.06484, "Parallelizing Linear Transformers with the Delta Rule over Sequence Length". Delta-rule update with hardware-efficient parallel training.
 
 ## What you can modify
-Two editable regions in `nanoGPT/custom_pretrain.py`:
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
+Two editable model regions in `nanoGPT/custom_pretrain.py`:
 
 1. **`CausalSelfAttention` class** — the attention computation itself, including:
    - Replacing softmax attention with linear / subquadratic alternatives.
@@ -81,7 +83,7 @@ stay unchanged.
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: # flash-linear-attention is available: from fla.layers import GatedLinearAttention, DeltaNet, MultiScaleRetention, etc.
      4: """
      5: 
@@ -522,7 +524,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

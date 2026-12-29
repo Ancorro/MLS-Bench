@@ -11,6 +11,7 @@ Evaluation feedback: lines matching
 Metrics are keyed by environment name from cmd_label.
 """
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -64,27 +65,30 @@ class Parser(OutputParser):
 
         Expected format: EVAL_METRIC step=N episode_reward=X.XX
         """
-        eval_values: list[tuple[int, float]] = []
+        final_eval = None
         eval_lines: list[str] = []
 
         for line in output.splitlines():
             if not line.strip().startswith("EVAL_METRIC "):
                 continue
             eval_lines.append(line.strip())
-            step_match = re.search(r"step=(\d+)", line)
-            reward_match = re.search(
-                r"episode_reward=(-?[\d.]+(?:e[+-]?\d+)?)", line
-            )
+            # A failed final evaluation must not fall back to an earlier reward.
+            final_eval = None
+            step_match = re.search(r"\bstep=(\d+)\b", line)
+            reward_match = re.search(r"\bepisode_reward=([^\s,]+)", line)
             if step_match and reward_match:
-                step = int(step_match.group(1))
-                reward = float(reward_match.group(1))
-                eval_values.append((step, reward))
+                try:
+                    reward = float(reward_match.group(1))
+                except ValueError:
+                    continue
+                if math.isfinite(reward):
+                    final_eval = int(step_match.group(1)), reward
 
         metrics: dict = {}
         feedback = ""
 
-        if eval_values:
-            final_step, final_reward = eval_values[-1]
+        if final_eval is not None:
+            final_step, final_reward = final_eval
             metric_key = "episode_reward_" + cmd_label.replace("-", "_")
             metrics[metric_key] = final_reward
 

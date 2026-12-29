@@ -70,7 +70,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script with Native Low-Bit Linear (BitLinear)
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: 
      4: This script replaces standard nn.Linear with BitLinear, which uses native
      5: low-precision weights (binary/ternary) during both training and inference,
@@ -575,7 +575,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

@@ -374,7 +374,10 @@ def evaluate_accuracy(model, loader, device):
     all_confs = []
     for images, labels in loader:
         images, labels = images.to(device), labels.to(device)
-        probs = torch.softmax(model(images), dim=1)
+        logits = model(images)
+        if not torch.isfinite(logits).all():
+            raise ValueError("Non-finite evaluation logits cannot be scored")
+        probs = torch.softmax(logits, dim=1)
         preds = probs.argmax(dim=1)
         correct += preds.eq(labels).sum().item()
         total += labels.size(0)

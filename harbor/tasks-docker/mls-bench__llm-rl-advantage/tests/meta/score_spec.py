@@ -1,7 +1,7 @@
 """Score spec for llm-rl-advantage.
 
 Primary metric = arithmetic mean of three math-reasoning benchmark accuracies
-(GSM8K, MATH-500, AIME 2024) after 100 steps of RL fine-tuning on Qwen2.5-0.5B.
+(GSM8K, MATH-500, AMC 23) after 200 steps of RL fine-tuning on Qwen2.5-0.5B.
 
 Normalization uses dynamic leaderboard anchors: the worst baseline is the
 0-point floor and the best baseline is the 50-point anchor.

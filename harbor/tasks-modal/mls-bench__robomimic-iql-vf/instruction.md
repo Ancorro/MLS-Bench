@@ -13,7 +13,7 @@ diff = q_target - vf_pred
 loss = mean( |quantile - 1{diff < 0}| * diff**2 )
 ```
 
-When `quantile = 0.9`, overestimation (V > Q) is penalized 9× more than underestimation, so V(s) tracks the upper-tail of Q. The value function feeds the actor via advantage-weighted regression:
+When `quantile = 0.9`, underestimation (V < Q) is penalized 9× more than overestimation, so V(s) tracks the upper-tail of Q. The value function feeds the actor via advantage-weighted regression:
 
 ```
 w(s, a) = exp((Q(s, a) - V(s)) / beta)

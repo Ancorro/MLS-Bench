@@ -1,7 +1,7 @@
 """Score spec for llm-rl-reward-normalization.
 
 Primary metric = arithmetic mean of three math-reasoning benchmark accuracies
-(GSM8K, MATH-500, AMC 2022-2023) after 100 steps of GRPO fine-tuning on
+(GSM8K, MATH-500, AMC 2022-2023) after 200 steps of GRPO fine-tuning on
 Qwen2.5-0.5B, with a customisable upstream reward-normalization step.
 
 Normalization uses dynamic leaderboard anchors: the worst baseline is the

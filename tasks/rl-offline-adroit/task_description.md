@@ -42,8 +42,8 @@ Reference baselines spanning the design space:
 - Do **not** simply copy a reference implementation with minor changes.
 
 ## Evaluation
-Trained and evaluated on Adroit tasks Pen (rotation), Door (opening) and
-Hammer (nailing) using the D4RL `human-v1` datasets. Metric: D4RL
+The Adroit settings are `pen-human-v1`, `hammer-human-v1` and
+`door-cloned-v1`. Metric: D4RL
 normalized score (0 = random performance, 100 = expert), averaged over
-evaluation rollouts. Higher is better. Strong methods should work across
+the final evaluation rollouts. Higher is better. Strong methods should work across
 the manipulation tasks rather than overfitting to a single dataset.

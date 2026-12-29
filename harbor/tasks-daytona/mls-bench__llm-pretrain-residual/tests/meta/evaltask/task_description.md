@@ -25,7 +25,7 @@ In `nanoGPT/custom_pretrain.py`:
 - **`Block` class** — per-block residual behavior; how attention and MLP outputs are combined with the residual stream within each block.
 - **`GPT.__init__`** — additional parameters for your residual strategy (per-layer scalars, transition matrices, query vectors, etc.).
 - **The block loop in `GPT.forward`** — how blocks are called and how their outputs are accumulated (e.g., multi-stream processing, attention over layer outputs).
-- **`configure_optimizers`** — assign new parameters to optimizer groups with appropriate LR / weight decay.
+- **`configure_optimizers`** — assign new parameters to optimizer groups for weight decay. The training loop resets all groups to the same learning rate each step.
 - **`CONFIG_OVERRIDES`** dict — adjust LR / weight decay if your design needs it.
 
 ### Interface contract
@@ -35,16 +35,16 @@ In `nanoGPT/custom_pretrain.py`:
 
 ## Reference baselines
 - `vanilla` — standard additive Pre-LN residuals (the default).
-- `learned_scaling` — ReZero-style per-layer learnable scalar on each sublayer.
-- `prores` — initial-embedding blending into the residual stream.
-- `full_attnres` — attention over all previous layer outputs.
+- `learned_scaling` — learned per-layer weights for the incoming residual and initial embedding.
+- `prores` — progressive warmup of each block’s residual contribution.
+- `full_attnres` — attention over outputs of preceding groups of four layers.
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 13,535 iterations, micro-batch 32, gradient accumulation 16, 2-GPU DDP.
+- **Dataset**: ClimbMix (`/data/climbmix`), ~7.1B tokens processed.
+- **Training**: iterations 0 through 13,535 inclusive. The default uses 4 H100 GPUs with micro-batch 16 and `GRAD_ACCUM=32`. The alternative uses 2 H200 GPUs with micro-batch 32 and `GRAD_ACCUM=16`. The runner divides `GRAD_ACCUM` by the GPU count, giving 8 accumulation steps per GPU in either configuration.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on ClimbMix (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

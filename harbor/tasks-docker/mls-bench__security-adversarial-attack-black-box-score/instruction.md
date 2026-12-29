@@ -15,7 +15,7 @@ Implement a better black-box attack in `torchattacks/bench/custom_attack.py`:
 
 - Threat model: query black-box (no gradient access, only model logits).
 - Constraint: `||x_adv - x||_inf <= eps`.
-- Budget: `n_queries` is a per-sample query budget.
+- Budget: `n_queries` sets the batch query limit to `batch_size * n_queries`.
 
 ## Editable Interface
 You must implement:

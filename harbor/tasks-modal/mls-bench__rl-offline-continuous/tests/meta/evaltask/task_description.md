@@ -41,9 +41,9 @@ Reference baselines spanning the design space:
 - Do **not** simply copy a reference implementation with minor changes.
 
 ## Evaluation
-Trained and evaluated on D4RL MuJoCo continuous-control datasets
-including HalfCheetah, Hopper and Walker2d using `medium-v2` data.
+The D4RL settings are `halfcheetah-medium-v2`, `maze2d-medium-v1`
+and `walker2d-medium-v2`.
 Metric: D4RL normalized score (0 = random, 100 = expert), averaged over
-evaluation rollouts. Higher is better. Strong methods should generalize
-across the locomotion datasets rather than relying on dataset-specific
+the final evaluation rollouts. Higher is better. Strong methods should generalize
+across locomotion and navigation rather than relying on dataset-specific
 quirks.

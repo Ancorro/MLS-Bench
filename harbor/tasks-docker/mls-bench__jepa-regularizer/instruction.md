@@ -20,7 +20,7 @@ Interface:
 - **Input**: `z1: [B, D]` and `z2: [B, D]` — projected embeddings from two augmented views
 - **Output**: `dict` with at least a `"loss"` key containing a scalar tensor
 
-You may add any parameters to `__init__`, define helper methods, and use any PyTorch operations. The imports at the top of the file (torch, torch.nn, torch.nn.functional, etc.) are available.
+The runner calls `CustomRegularizer()` without arguments. You may add optional parameters to `__init__`, define helper methods, and use any PyTorch operations. The imports at the top of the file (torch, torch.nn, torch.nn.functional, etc.) are available.
 
 ## Your Workspace
 

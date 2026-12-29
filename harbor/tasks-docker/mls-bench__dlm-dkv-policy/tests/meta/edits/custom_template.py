@@ -776,6 +776,13 @@ def _load_benchmark_examples(workload_name: str) -> list[dict]:
             choices = row['choices']
             labels = [str(x) for x in choices['label']]
             texts = [str(x) for x in choices['text']]
+            # ARC includes numeric labels. Present the same letter format
+            # for every question and map the answer by its choice index.
+            answer = str(row['answerKey'])
+            if answer.isdigit() and answer in labels:
+                index = labels.index(answer)
+                labels = [chr(ord('A') + j) for j in range(len(labels))]
+                answer = labels[index]
             option_lines = '\n'.join(f'{label}. {text}' for label, text in zip(labels, texts))
             prompt = (
                 'Answer the following multiple-choice science question. '
@@ -783,7 +790,7 @@ def _load_benchmark_examples(workload_name: str) -> list[dict]:
                 f'Question: {row["question"]}\n'
                 f'Options:\n{option_lines}\n\nAnswer:'
             )
-            examples.append({'id': f'arc-{i}', 'prompt': prompt, 'answer': str(row['answerKey'])})
+            examples.append({'id': f'arc-{i}', 'prompt': prompt, 'answer': answer})
         return _limit_examples(examples)
 
     raise ValueError(f'Unsupported workload: {workload_name}')
@@ -801,8 +808,18 @@ def _decode_output(tokenizer, token_ids: list[int]) -> str:
 
 
 def _extract_boxed(text: str) -> str:
-    matches = re.findall(r'\\boxed\{([^{}]+)\}', text)
-    return matches[-1].strip() if matches else ''
+    # A fraction or radical contains nested braces. Keep the entire last
+    # complete box instead of reducing it to its last numeric component.
+    for match in reversed(list(re.finditer(r'\\boxed\s*\{', text))):
+        depth = 1
+        for token in re.finditer(r'\\.|[{}]', text[match.end():]):
+            if token[0] == '{':
+                depth += 1
+            elif token[0] == '}':
+                depth -= 1
+                if depth == 0:
+                    return text[match.end():match.end() + token.start()].strip()
+    return ''
 
 
 def _extract_math_answer(text: str) -> str:

@@ -34,8 +34,8 @@ You may modify `__init__` to add learnable parameters (log-variances, weights, e
 
 ## Baselines
 - **uncertainty** — Kendall et al., arXiv:1705.07115; learns one log-variance per task initialized to `0`.
-- **dwa** — Liu et al., arXiv:1803.10704; default temperature `T=2.0`.
-- **pcgrad** — Yu et al., arXiv:2001.06782; project conflicting fine/coarse gradients on each parameter group.
+- **dwa** — Liu et al., arXiv:1803.10704; the reference uses equal weights in the first epoch, then compares consecutive minibatch losses with temperature `T=2.0`.
+- **pcgrad** — Yu et al., arXiv:2001.06782; the reference projects flattened gradients over the parameters found from the fine loss. This excludes the coarse-only classifier from the surrogate update.
 
 ## Metric
 Best fine-class test accuracy (%, higher is better) achieved during training. The combination module must remain differentiable and must not change labels, heads, datasets, model backbones, or the outer training loop.

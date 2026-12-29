@@ -23,7 +23,7 @@ You may modify the aggregation function (mean, max, learned weights, attention, 
 Constraints:
 - Input shape: `[B, C, H, W]`. `C` varies by architecture (`64` for ResNet-56, `512` for VGG-16-BN, `1280` for MobileNetV2 at this resolution).
 - Output shape: `[B, C]`. The output channel dimension must equal the input channel dimension exactly.
-- Must work with variable spatial sizes (e.g. `8×8` for ResNet on CIFAR, `1×1` after VGG max-pools / MobileNetV2 stem).
+- Must work with variable spatial sizes (e.g. `8×8` for ResNet on CIFAR, `1×1` after VGG max-pools, `4×4` after the MobileNetV2 feature extractor).
 - No access to training data or labels inside the pooling layer.
 
 ## Fixed Pipeline
@@ -493,7 +493,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

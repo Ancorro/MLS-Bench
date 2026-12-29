@@ -6,7 +6,7 @@ per-sample gradient norm distribution. This benchmark implementation uses
 the same geometric threshold update inside the existing DP-SGD harness.
 
 The clipping threshold is updated each step via exponential moving average:
-  C_t = C_{t-1} * exp(-lr_C * (frac_clipped - target_quantile))
+  C_t = C_{t-1} * exp(lr_C * (frac_clipped - target_quantile))
 
 where frac_clipped is the fraction of per-sample gradients exceeding C_{t-1}.
 

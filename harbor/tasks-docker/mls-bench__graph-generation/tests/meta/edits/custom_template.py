@@ -581,11 +581,11 @@ class GraphGenerator(nn.Module):
             z = torch.randn(n_samples, self.latent_dim, device=device)
             adj_logits = self.decode(z)
             adj = (torch.sigmoid(adj_logits) > 0.5).float()
-            # Estimate node counts from generated adjacency
-            # (nodes with at least one edge are considered present)
-            node_mask = (adj.sum(dim=-1) > 0).float()  # [B, max_nodes]
-            node_counts = node_mask.sum(dim=-1).long()  # [B]
-            node_counts = torch.clamp(node_counts, min=2)
+            node_mask = (adj.sum(dim=-1) > 0).long()
+            node_counts = node_mask.sum(dim=-1).clamp(min=2)
+            order = node_mask.argsort(dim=1, descending=True, stable=True)
+            adj = adj.gather(1, order.unsqueeze(2).expand_as(adj))
+            adj = adj.gather(2, order.unsqueeze(1).expand_as(adj))
         return adj, node_counts
 
 # ============================================================================
@@ -744,6 +744,14 @@ def main():
         raise RuntimeError(
             f"Parameter budget exceeded after training: {n_params_final:,} > "
             f"{_param_budget:,} parameters (1.05x largest baseline)")
+    if gen_adjs.shape != (n_gen, max_nodes, max_nodes) or gen_counts.shape != (n_gen,):
+        raise ValueError("Expected padded adjacency matrices and one node count per graph")
+    if not ((gen_counts >= 2) & (gen_counts <= max_nodes) & (gen_counts == gen_counts.long())).all():
+        raise ValueError("Node counts must be integers between 2 and max_nodes")
+    if not ((gen_adjs == 0) | (gen_adjs == 1)).all():
+        raise ValueError("Expected binary adjacency matrices")
+    if gen_adjs.diagonal(dim1=1, dim2=2).any() or not torch.equal(gen_adjs, gen_adjs.transpose(1, 2)):
+        raise ValueError("Expected symmetric adjacency matrices without self-loops")
     gen_graphs = adj_to_graphs(gen_adjs, gen_counts)
 
     # Memorisation check against the whole dataset (training AND held-out

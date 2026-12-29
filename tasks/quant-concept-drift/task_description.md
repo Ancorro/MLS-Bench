@@ -22,6 +22,9 @@ Implement a `CustomModel` in `custom_model.py` that exposes the qlib `Model` int
 - **Backtest**: TopkDropout, top 50 / drop 5.
 
 ## Model Interface
+
+The pre-training budget check instantiates `CustomModel()` and limits its neural parameters to 1.05 times the largest neural baseline. Non-neural models are allowed.
+
 ```python
 class CustomModel(qlib.model.base.Model):
     def fit(self, dataset): ...

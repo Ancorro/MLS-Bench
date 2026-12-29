@@ -480,11 +480,11 @@ def extract_choice_answer(text: str) -> str:
     response = text.replace("*", "")
     patterns = (
         r"The correct answer is \(([A-D])\)",
-        r"The correct answer is ([A-D])",
+        r"The correct answer is ([A-D])\b",
         r"answer is \(([A-D])\)",
-        r"answer is ([A-D])",
+        r"answer is ([A-D])\b",
         r"\(([A-D])\)",
-        r"\b([A-D])\b",
+        r"(?m)^\s*([A-D])[.)]?\s*$",
     )
     for pattern in patterns:
         match = re.search(pattern, response, re.IGNORECASE)

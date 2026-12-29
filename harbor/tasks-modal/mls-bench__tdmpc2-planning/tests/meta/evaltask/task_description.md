@@ -17,8 +17,6 @@ Design and implement a custom trajectory optimization algorithm for online plann
 Alternative planning approaches could improve sample efficiency, convergence speed, or final performance:
 - **Cross-Entropy Method (CEM)**: simpler elite selection without softmax weighting.
 - **iCEM** (Pinneri et al., CoRL 2020, arXiv:2008.06389): improved CEM with temporally correlated (colored) noise and keep-elites.
-- **Gradient-based planning**: backpropagating through the world model.
-- **Hybrid approaches**: combining sampling with gradient refinement.
 - **Adaptive methods**: adjusting sampling parameters during optimization.
 
 ## What You Can Modify
@@ -30,7 +28,7 @@ The `custom_plan()` function in `custom_planner.py`. You have access to:
 - `common.math`: utility functions (`gumbel_softmax_sample`, `two_hot_inv`, etc.)
 
 ## Evaluation
-- **Metric**: episode reward (higher is better)
+- **Metric**: final evaluation episode reward (higher is better). Walker-walk and cartpole-swingup receive full credit at or above the lowest baseline mean. Cheetah-run rewards further gains up to 1,000.
 - **Environments**: DMControl walker-walk, cheetah-run, and cartpole-swingup
 - **Model**: TD-MPC2 with 1M parameters, 300K training steps
 - **Note**: the planning algorithm affects both data collection quality during training and action selection during evaluation.

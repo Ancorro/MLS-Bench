@@ -13,7 +13,9 @@ Standard transformer attention has O(n²) compute and memory in sequence length.
 - **DeltaNet** — Yang et al., 2024, arXiv:2406.06484, "Parallelizing Linear Transformers with the Delta Rule over Sequence Length". Delta-rule update with hardware-efficient parallel training.
 
 ## What you can modify
-Two editable regions in `nanoGPT/custom_pretrain.py`:
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
+Two editable model regions in `nanoGPT/custom_pretrain.py`:
 
 1. **`CausalSelfAttention` class** — the attention computation itself, including:
    - Replacing softmax attention with linear / subquadratic alternatives.
@@ -47,11 +49,11 @@ Chunkwise, recurrent, convolutional, and sliding-window mechanisms pass. The mod
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 13,535 iterations, micro-batch 32, gradient accumulation 16, 2-GPU DDP.
-- Dataset, tokenizer, training schedule, evaluation code, and unrelated objectives are out of scope.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens.
+- **Training**: Steps 0 through 13,535 inclusive (13,536 optimizer steps). The default uses 4 H100 GPUs with 16 sequences per GPU per micro-batch (`GRAD_ACCUM=32`). The H200 profile uses 2 GPUs with 32 sequences each (`GRAD_ACCUM=16`). The loop divides `GRAD_ACCUM` by the GPU count, giving 8 micro-batches per GPU and 512 sequences per update in either profile.
+- Dataset, tokenizer, schedule implementation, evaluation code, and unrelated objectives are out of scope.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

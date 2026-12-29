@@ -171,396 +171,398 @@ stay unchanged.
     80: # ============================================================================
     81: # Prediction parameterization (EDITABLE REGION)
     82: # ============================================================================
-    83: 
-    84: def compute_training_target(x_0, noise, timesteps, schedule):
-    85:     """Compute the training target given clean images and noise.
-    86: 
-    87:     TODO: Implement your prediction parameterization here.
-    88: 
-    89:     The model will be trained to predict this target via MSE loss.
-    90:     Must be consistent with predict_x0() below.
-    91: 
-    92:     Args:
-    93:         x_0:       [B, C, H, W] clean images
-    94:         noise:     [B, C, H, W] sampled Gaussian noise
-    95:         timesteps: [B] integer timesteps (0 to T-1)
-    96:         schedule:  dict with keys 'alphas_cumprod', 'sqrt_alpha',
-    97:                    'sqrt_one_minus_alpha', each [T] tensors
-    98: 
-    99:     Returns: [B, C, H, W] target tensor
-   100:     """
-   101:     raise NotImplementedError("Implement compute_training_target")
+    83: def compute_training_target(x_0, noise, timesteps, schedule):
+    84:     """Compute the training target given clean images and noise.
+    85:
+    86:     TODO: Implement your prediction parameterization here.
+    87:
+    88:     The model will be trained to predict this target via MSE loss.
+    89:     Must be consistent with predict_x0() below.
+    90:
+    91:     Args:
+    92:         x_0:       [B, C, H, W] clean images
+    93:         noise:     [B, C, H, W] sampled Gaussian noise
+    94:         timesteps: [B] integer timesteps (0 to T-1)
+    95:         schedule:  dict with keys 'alphas_cumprod', 'sqrt_alpha',
+    96:                    'sqrt_one_minus_alpha', each [T] tensors
+    97:
+    98:     Returns: [B, C, H, W] target tensor
+    99:     """
+   100:     raise NotImplementedError("Implement compute_training_target")
+   101:
    102: 
-   103: 
-   104: def predict_x0(model_output, x_t, timesteps, schedule):
-   105:     """Recover predicted x_0 from the model's output.
-   106: 
-   107:     TODO: Must be consistent with compute_training_target() above.
-   108: 
-   109:     Used during DDIM sampling to convert model prediction back to x_0.
-   110: 
-   111:     Args:
-   112:         model_output: [B, C, H, W] model prediction
-   113:         x_t:          [B, C, H, W] noisy sample
-   114:         timesteps:    [B] integer timesteps
-   115:         schedule:     dict (same as compute_training_target)
-   116: 
-   117:     Returns: [B, C, H, W] predicted clean image
-   118:     """
-   119:     raise NotImplementedError("Implement predict_x0")
+   103: def predict_x0(model_output, x_t, timesteps, schedule):
+   104:     """Recover predicted x_0 from the model's output.
+   105:
+   106:     TODO: Must be consistent with compute_training_target() above.
+   107:
+   108:     Used during DDIM sampling to convert model prediction back to x_0.
+   109:
+   110:     Args:
+   111:         model_output: [B, C, H, W] model prediction
+   112:         x_t:          [B, C, H, W] noisy sample
+   113:         timesteps:    [B] integer timesteps
+   114:         schedule:     dict (same as compute_training_target)
+   115:
+   116:     Returns: [B, C, H, W] predicted clean image
+   117:     """
+   118:     raise NotImplementedError("Implement predict_x0")
+   119:
    120: 
-   121: 
-   122: # ============================================================================
-   123: # Sampling — uses diffusers DDIMScheduler with predict_x0 bridge
-   124: # ============================================================================
-   125: 
-   126: @torch.no_grad()
-   127: def sample_images(model, schedule, num_samples, device, num_steps=1000,
-   128:                   sample_steps=50, img_size=32, channels=3):
-   129:     """Generate images via DDIM sampling (diffusers).
-   130: 
-   131:     Uses predict_x0() to convert model output to x_0, then feeds it to
-   132:     DDIMScheduler with prediction_type='sample' for the actual DDIM step.
-   133:     """
-   134:     model.eval()
-   135:     scheduler = DDIMScheduler(
-   136:         num_train_timesteps=num_steps,
-   137:         beta_schedule="linear",
-   138:         beta_start=0.0001,
-   139:         beta_end=0.02,
-   140:         clip_sample=True,
-   141:         set_alpha_to_one=False,
-   142:         prediction_type="sample",
-   143:     )
-   144:     scheduler.set_timesteps(sample_steps)
-   145: 
-   146:     x = torch.randn(num_samples, channels, img_size, img_size, device=device)
-   147: 
-   148:     for t in scheduler.timesteps:
-   149:         t_batch = t.expand(num_samples).to(device)
-   150: 
-   151:         with torch.amp.autocast(device_type='cuda'):
-   152:             pred = model(x, t_batch).sample
-   153:         # Convert model output to x_0 via editable predict_x0
-   154:         pred_x0 = predict_x0(pred, x, t_batch, schedule)
-   155:         # DDIMScheduler treats prediction_type="sample" as direct x_0 input
-   156:         x = scheduler.step(pred_x0, t, x).prev_sample
-   157: 
-   158:     model.train()
-   159:     return x.clamp(-1, 1)
+   121: # ============================================================================
+   122: # Sampling — uses diffusers DDIMScheduler with predict_x0 bridge
+   123: # ============================================================================
+   124:
+   125: @torch.no_grad()
+   126: def sample_images(model, schedule, num_samples, device, num_steps=1000,
+   127:                   sample_steps=50, img_size=32, channels=3):
+   128:     """Generate images via DDIM sampling (diffusers).
+   129:
+   130:     Uses predict_x0() to convert model output to x_0, then feeds it to
+   131:     DDIMScheduler with prediction_type='sample' for the actual DDIM step.
+   132:     """
+   133:     model.eval()
+   134:     scheduler = DDIMScheduler(
+   135:         num_train_timesteps=num_steps,
+   136:         beta_schedule="linear",
+   137:         beta_start=0.0001,
+   138:         beta_end=0.02,
+   139:         clip_sample=True,
+   140:         set_alpha_to_one=False,
+   141:         prediction_type="sample",
+   142:     )
+   143:     scheduler.set_timesteps(sample_steps)
+   144:
+   145:     x = torch.randn(num_samples, channels, img_size, img_size, device=device)
+   146:
+   147:     for t in scheduler.timesteps:
+   148:         t_batch = t.expand(num_samples).to(device)
+   149:
+   150:         with torch.amp.autocast(device_type='cuda'):
+   151:             pred = model(x, t_batch).sample
+   152:         # Convert model output to x_0 via editable predict_x0
+   153:         pred_x0 = predict_x0(pred, x, t_batch, schedule)
+   154:         # DDIMScheduler treats prediction_type="sample" as direct x_0 input
+   155:         x = scheduler.step(pred_x0, t, x).prev_sample
+   156:
+   157:     model.train()
+   158:     return x.clamp(-1, 1)
+   159:
    160: 
-   161: 
-   162: # ============================================================================
-   163: # FID computation (using clean-fid)
-   164: # ============================================================================
-   165: 
-   166: def compute_fid(model, schedule, device, num_samples=2048, num_steps=1000,
-   167:                 sample_steps=50, img_size=32, batch_size=128,
-   168:                 rank=0, world_size=1):
-   169:     """Compute FID against CIFAR-10 train set using clean-fid.
-   170: 
-   171:     Supports distributed sampling: each rank generates its share of samples,
-   172:     then rank 0 computes FID on all samples. Returns FID on rank 0, None on others.
-   173:     """
-   174:     import shutil
-   175:     import tempfile
-   176: 
-   177:     from cleanfid import fid as cleanfid
-   178:     import cleanfid.features as _feat
-   179: 
-   180:     # Use a shared directory so all ranks write to the same place
-   181:     gen_dir = os.path.join(os.environ.get('OUTPUT_DIR', '/tmp/output'), '_fid_tmp')
-   182:     if rank == 0:
-   183:         if os.path.exists(gen_dir):
-   184:             shutil.rmtree(gen_dir)
-   185:         os.makedirs(gen_dir)
-   186:     if world_size > 1:
-   187:         dist.barrier()
-   188: 
-   189:     # Each rank generates its portion
-   190:     per_rank = (num_samples + world_size - 1) // world_size
-   191:     my_start = rank * per_rank
-   192:     my_count = min(per_rank, num_samples - my_start)
-   193: 
-   194:     model.eval()
-   195:     generated = 0
-   196:     idx = my_start
-   197:     while generated < my_count:
-   198:         bs = min(batch_size, my_count - generated)
-   199:         imgs = sample_images(model, schedule, bs, device, num_steps,
-   200:                              sample_steps, img_size)
-   201:         imgs_uint8 = ((imgs * 0.5 + 0.5) * 255).clamp(0, 255).byte().cpu()
-   202:         for j in range(bs):
-   203:             img_np = imgs_uint8[j].permute(1, 2, 0).numpy()
-   204:             Image.fromarray(img_np).save(os.path.join(gen_dir, f'{idx:05d}.png'))
-   205:             idx += 1
-   206:         generated += bs
-   207: 
-   208:     # Wait for all ranks to finish sampling
-   209:     if world_size > 1:
-   210:         dist.barrier()
-   211: 
-   212:     score = None
-   213:     if rank == 0:
-   214:         cache_dir = "/data/cleanfid"
-   215:         os.makedirs(cache_dir, exist_ok=True)
-   216: 
-   217:         inception_path = os.path.join(cache_dir, "inception-2015-12-05.pt")
-   218:         stats_path = os.path.join(cache_dir, "cifar10_clean_train_32.npz")
-   219: 
-   220:         missing = [p for p in (inception_path, stats_path) if not os.path.exists(p)]
-   221:         if missing:
-   222:             raise FileNotFoundError(
-   223:                 "Missing clean-fid cache files prepared by `mlsbench data diffusers-main`: "
-   224:                 + ", ".join(missing)
-   225:             )
-   226: 
-   227:         _orig_build = _feat.build_feature_extractor
-   228:         def _patched_build(mode, device=device, use_dataparallel=True):
-   229:             from cleanfid.inception_torchscript import InceptionV3W
-   230:             m = InceptionV3W(cache_dir, download=False,
-   231:                              resize_inside=(mode == "legacy_tensorflow")).to(device)
-   232:             m.eval()
-   233:             if use_dataparallel:
-   234:                 m = torch.nn.DataParallel(m)
-   235:             return lambda x: m(x)
-   236:         _feat.build_feature_extractor = _patched_build
-   237: 
-   238:         _orig_ref = _feat.get_reference_statistics
-   239:         def _patched_ref(name, res, mode="clean", model_name="inception_v3",
-   240:                          seed=0, split="train", metric="FID"):
-   241:             fpath = os.path.join(cache_dir, f"{name}_{mode}_{split}_{res}.npz".lower())
-   242:             stats = np.load(fpath)
-   243:             return stats["mu"], stats["sigma"]
-   244:         _feat.get_reference_statistics = _patched_ref
-   245:         import cleanfid.fid as _fid_mod
-   246:         _fid_mod.get_reference_statistics = _patched_ref
-   247: 
-   248:         score = cleanfid.compute_fid(
-   249:             gen_dir, dataset_name="cifar10", dataset_res=32,
-   250:             dataset_split="train", device=device, batch_size=batch_size, verbose=False,
-   251:         )
-   252: 
-   253:         _feat.build_feature_extractor = _orig_build
-   254:         _feat.get_reference_statistics = _orig_ref
-   255:         _fid_mod.get_reference_statistics = _orig_ref
-   256: 
-   257:         shutil.rmtree(gen_dir)
+   161: # ============================================================================
+   162: # FID computation (using clean-fid)
+   163: # ============================================================================
+   164:
+   165: def compute_fid(model, schedule, device, num_samples=2048, num_steps=1000,
+   166:                 sample_steps=50, img_size=32, batch_size=128,
+   167:                 rank=0, world_size=1):
+   168:     """Compute FID against CIFAR-10 train set using clean-fid.
+   169:
+   170:     Supports distributed sampling: each rank generates its share of samples,
+   171:     then rank 0 computes FID on all samples. Returns FID on rank 0, None on others.
+   172:     """
+   173:     import shutil
+   174:     import tempfile
+   175:
+   176:     from cleanfid import fid as cleanfid
+   177:     import cleanfid.features as _feat
+   178:
+   179:     # Use a shared directory so all ranks write to the same place
+   180:     gen_dir = os.path.join(os.environ.get('OUTPUT_DIR', '/tmp/output'), '_fid_tmp')
+   181:     if rank == 0:
+   182:         if os.path.exists(gen_dir):
+   183:             shutil.rmtree(gen_dir)
+   184:         os.makedirs(gen_dir)
+   185:     if world_size > 1:
+   186:         dist.barrier()
+   187:
+   188:     # Each rank generates its portion
+   189:     per_rank = (num_samples + world_size - 1) // world_size
+   190:     my_start = rank * per_rank
+   191:     my_count = min(per_rank, num_samples - my_start)
+   192:
+   193:     model.eval()
+   194:     generated = 0
+   195:     idx = my_start
+   196:     while generated < my_count:
+   197:         bs = min(batch_size, my_count - generated)
+   198:         imgs = sample_images(model, schedule, bs, device, num_steps,
+   199:                              sample_steps, img_size)
+   200:         imgs_uint8 = ((imgs * 0.5 + 0.5) * 255).clamp(0, 255).byte().cpu()
+   201:         for j in range(bs):
+   202:             img_np = imgs_uint8[j].permute(1, 2, 0).numpy()
+   203:             Image.fromarray(img_np).save(os.path.join(gen_dir, f'{idx:05d}.png'))
+   204:             idx += 1
+   205:         generated += bs
+   206:
+   207:     # Wait for all ranks to finish sampling
+   208:     if world_size > 1:
+   209:         dist.barrier()
+   210:
+   211:     score = None
+   212:     if rank == 0:
+   213:         cache_dir = "/data/cleanfid"
+   214:         os.makedirs(cache_dir, exist_ok=True)
+   215:
+   216:         inception_path = os.path.join(cache_dir, "inception-2015-12-05.pt")
+   217:         stats_path = os.path.join(cache_dir, "cifar10_clean_train_32.npz")
+   218:
+   219:         missing = [p for p in (inception_path, stats_path) if not os.path.exists(p)]
+   220:         if missing:
+   221:             raise FileNotFoundError(
+   222:                 "Missing clean-fid cache files prepared by `mlsbench data diffusers-main`: "
+   223:                 + ", ".join(missing)
+   224:             )
+   225:
+   226:         _orig_build = _feat.build_feature_extractor
+   227:         def _patched_build(mode, device=device, use_dataparallel=True):
+   228:             from cleanfid.inception_torchscript import InceptionV3W
+   229:             m = InceptionV3W(cache_dir, download=False,
+   230:                              resize_inside=(mode == "legacy_tensorflow")).to(device)
+   231:             m.eval()
+   232:             if use_dataparallel:
+   233:                 m = torch.nn.DataParallel(m)
+   234:             return lambda x: m(x)
+   235:         _feat.build_feature_extractor = _patched_build
+   236:
+   237:         _orig_ref = _feat.get_reference_statistics
+   238:         def _patched_ref(name, res, mode="clean", model_name="inception_v3",
+   239:                          seed=0, split="train", metric="FID"):
+   240:             fpath = os.path.join(cache_dir, f"{name}_{mode}_{split}_{res}.npz".lower())
+   241:             stats = np.load(fpath)
+   242:             return stats["mu"], stats["sigma"]
+   243:         _feat.get_reference_statistics = _patched_ref
+   244:         import cleanfid.fid as _fid_mod
+   245:         _fid_mod.get_reference_statistics = _patched_ref
+   246:         _orig_fid_build = _fid_mod.build_feature_extractor
+   247:         _fid_mod.build_feature_extractor = _patched_build
+   248:
+   249:         score = cleanfid.compute_fid(
+   250:             gen_dir, dataset_name="cifar10", dataset_res=32,
+   251:             dataset_split="train", device=device, batch_size=batch_size, verbose=False,
+   252:         )
+   253:
+   254:         _feat.build_feature_extractor = _orig_build
+   255:         _feat.get_reference_statistics = _orig_ref
+   256:         _fid_mod.get_reference_statistics = _orig_ref
+   257:         _fid_mod.build_feature_extractor = _orig_fid_build
    258: 
-   259:     # Wait for rank 0 to finish FID computation
-   260:     if world_size > 1:
-   261:         dist.barrier()
-   262: 
-   263:     model.train()
-   264:     return score
-   265: 
-   266: 
-   267: def save_sample_images(model, schedule, device, output_dir, step, num_images=16,
-   268:                        num_steps=1000, sample_steps=50, tag=""):
-   269:     """Save a grid of sample images for visual inspection."""
-   270:     imgs = sample_images(model, schedule, num_images, device, num_steps, sample_steps)
-   271:     imgs = ((imgs * 0.5 + 0.5) * 255).clamp(0, 255).byte().cpu()
-   272: 
-   273:     nrow = int(math.sqrt(num_images))
-   274:     grid_h = nrow * 32
-   275:     grid_w = nrow * 32
-   276:     grid = Image.new('RGB', (grid_w, grid_h))
-   277:     for i in range(num_images):
-   278:         img_np = imgs[i].permute(1, 2, 0).numpy()
-   279:         img = Image.fromarray(img_np)
-   280:         row, col = divmod(i, nrow)
-   281:         grid.paste(img, (col * 32, row * 32))
-   282: 
-   283:     suffix = f"_{tag}" if tag else ""
-   284:     path = os.path.join(output_dir, f'samples_step{step}{suffix}.png')
-   285:     grid.save(path)
-   286:     print(f"Saved sample images to {path}", flush=True)
-   287: 
-   288: 
-   289: # ============================================================================
-   290: # Training Script
+   259:         shutil.rmtree(gen_dir)
+   260:
+   261:     # Wait for rank 0 to finish FID computation
+   262:     if world_size > 1:
+   263:         dist.barrier()
+   264:
+   265:     model.train()
+   266:     return score
+   267:
+   268:
+   269: def save_sample_images(model, schedule, device, output_dir, step, num_images=16,
+   270:                        num_steps=1000, sample_steps=50, tag=""):
+   271:     """Save a grid of sample images for visual inspection."""
+   272:     imgs = sample_images(model, schedule, num_images, device, num_steps, sample_steps)
+   273:     imgs = ((imgs * 0.5 + 0.5) * 255).clamp(0, 255).byte().cpu()
+   274:
+   275:     nrow = int(math.sqrt(num_images))
+   276:     grid_h = nrow * 32
+   277:     grid_w = nrow * 32
+   278:     grid = Image.new('RGB', (grid_w, grid_h))
+   279:     for i in range(num_images):
+   280:         img_np = imgs[i].permute(1, 2, 0).numpy()
+   281:         img = Image.fromarray(img_np)
+   282:         row, col = divmod(i, nrow)
+   283:         grid.paste(img, (col * 32, row * 32))
+   284:
+   285:     suffix = f"_{tag}" if tag else ""
+   286:     path = os.path.join(output_dir, f'samples_step{step}{suffix}.png')
+   287:     grid.save(path)
+   288:     print(f"Saved sample images to {path}", flush=True)
+   289:
+   290:
    291: # ============================================================================
-   292: 
-   293: if __name__ == '__main__':
-   294:     seed = int(os.environ.get('SEED', 42))
-   295:     data_dir = os.environ.get('DATA_DIR', '/data/cifar10')
-   296:     output_dir = os.environ.get('OUTPUT_DIR', '/tmp/output')
-   297:     max_steps = int(os.environ.get('MAX_STEPS', 10000))
-   298:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 10000))
-   299:     batch_size = int(os.environ.get('BATCH_SIZE', 128))
-   300:     lr = float(os.environ.get('LR', 2e-4))
-   301:     num_fid_samples = int(os.environ.get('NUM_FID_SAMPLES', 2048))
-   302:     diffusion_steps = int(os.environ.get('DIFFUSION_STEPS', 1000))
-   303:     sample_steps = int(os.environ.get('SAMPLE_STEPS', 50))
-   304:     ema_rate = float(os.environ.get('EMA_RATE', 0.9999))
-   305: 
-   306:     # ── DDP setup ──────────────────────────────────────────────────────────
-   307:     use_ddp = 'RANK' in os.environ
-   308:     if use_ddp:
-   309:         dist.init_process_group(backend='nccl', timeout=timedelta(hours=2))
-   310:         local_rank = int(os.environ['LOCAL_RANK'])
-   311:         rank = int(os.environ['RANK'])
-   312:         world_size = int(os.environ['WORLD_SIZE'])
-   313:         device = torch.device(f'cuda:{local_rank}')
-   314:         torch.cuda.set_device(device)
-   315:         is_main = (rank == 0)
-   316:     else:
-   317:         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-   318:         rank = 0
-   319:         world_size = 1
-   320:         is_main = True
-   321: 
-   322:     torch.manual_seed(seed + rank)
-   323:     os.makedirs(output_dir, exist_ok=True)
-   324: 
-   325:     # ── Data ────────────────────────────────────────────────────────────────
-   326:     transform = transforms.Compose([
-   327:         transforms.RandomHorizontalFlip(),
-   328:         transforms.ToTensor(),
-   329:         transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
-   330:     ])
-   331:     dataset = datasets.CIFAR10(data_dir, train=True, transform=transform, download=False)
-   332:     if use_ddp:
-   333:         sampler = torch.utils.data.DistributedSampler(
-   334:             dataset, num_replicas=world_size, rank=rank, shuffle=True)
-   335:         loader = torch.utils.data.DataLoader(
-   336:             dataset, batch_size=batch_size, sampler=sampler,
-   337:             num_workers=4, pin_memory=True, drop_last=True,
-   338:         )
-   339:     else:
-   340:         loader = torch.utils.data.DataLoader(
-   341:             dataset, batch_size=batch_size, shuffle=True,
-   342:             num_workers=4, pin_memory=True, drop_last=True,
-   343:         )
-   344:     data_iter = iter(loader)
-   345: 
-   346:     # ── Noise scheduler (diffusers) ────────────────────────────────────────
-   347:     noise_scheduler = DDPMScheduler(
-   348:         num_train_timesteps=diffusion_steps,
-   349:         beta_schedule="linear",
-   350:         beta_start=0.0001,
-   351:         beta_end=0.02,
-   352:         clip_sample=True,
-   353:         variance_type="fixed_large",
-   354:     )
-   355:     schedule = get_schedule_tensors(noise_scheduler, device)
-   356: 
-   357:     # ── Model ───────────────────────────────────────────────────────────────
-   358:     net = build_model(device)
-   359: 
-   360:     ema_net = copy.deepcopy(net)
-   361:     ema_net.requires_grad_(False)
-   362: 
-   363:     if use_ddp:
-   364:         net = DDP(net, device_ids=[local_rank])
-   365:     net_raw = net.module if use_ddp else net
-   366: 
-   367:     optimizer = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=1e-4)
-   368:     scaler = torch.amp.GradScaler()
-   369: 
-   370:     num_params = sum(p.numel() for p in net_raw.parameters())
-   371:     if is_main:
-   372:         print(f"Model parameters: {num_params/1e6:.1f}M | GPUs: {world_size}", flush=True)
-   373: 
-   374:     # ── Training loop ────────────────────────────────────────────────────────
-   375:     best_fid = float('inf')
-   376:     t0 = time.time()
-   377:     epoch = 0
-   378: 
-   379:     for step in range(1, max_steps + 1):
-   380:         try:
-   381:             x, _ = next(data_iter)
-   382:         except StopIteration:
-   383:             epoch += 1
-   384:             if use_ddp:
-   385:                 sampler.set_epoch(epoch)
-   386:             data_iter = iter(loader)
-   387:             x, _ = next(data_iter)
-   388: 
-   389:         x = x.to(device)
-   390:         B = x.shape[0]
-   391: 
-   392:         # Sample random timesteps and add noise
-   393:         t = torch.randint(0, diffusion_steps, (B,), device=device).long()
-   394:         noise = torch.randn_like(x)
-   395:         x_t = noise_scheduler.add_noise(x, noise, t)
-   396: 
-   397:         # Compute target using editable parameterization
-   398:         target = compute_training_target(x, noise, t, schedule)
-   399: 
-   400:         # Forward pass
-   401:         with torch.amp.autocast(device_type='cuda'):
-   402:             pred = net(x_t, t).sample
-   403:             loss = F.mse_loss(pred, target)
-   404: 
-   405:         optimizer.zero_grad()
-   406:         scaler.scale(loss).backward()
-   407:         scaler.unscale_(optimizer)
-   408:         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-   409:         scaler.step(optimizer)
-   410:         scaler.update()
-   411: 
-   412:         # Update EMA
-   413:         with torch.no_grad():
-   414:             for p_ema, p in zip(ema_net.parameters(), net_raw.parameters()):
-   415:                 p_ema.mul_(ema_rate).add_(p, alpha=1 - ema_rate)
-   416: 
-   417:         if is_main and step % 200 == 0:
-   418:             dt_elapsed = time.time() - t0
-   419:             print(f"step {step}/{max_steps} | loss {loss.item():.4f} | {dt_elapsed:.1f}s",
-   420:                   flush=True)
-   421:             t0 = time.time()
-   422: 
-   423:         if step % eval_interval == 0 or step == max_steps:
-   424:             if is_main:
-   425:                 print(f"Eval at step {step}...", flush=True)
-   426:                 save_sample_images(net_raw, schedule, device, output_dir, step,
-   427:                                    num_steps=diffusion_steps, sample_steps=sample_steps,
-   428:                                    tag="net")
-   429:                 save_sample_images(ema_net, schedule, device, output_dir, step,
-   430:                                    num_steps=diffusion_steps, sample_steps=sample_steps,
-   431:                                    tag="ema")
-   432:             eval_model = ema_net if step >= 20000 else net_raw
-   433:             fid = compute_fid(eval_model, schedule, device,
-   434:                               num_samples=num_fid_samples,
-   435:                               num_steps=diffusion_steps,
-   436:                               sample_steps=sample_steps,
-   437:                               rank=rank, world_size=world_size)
-   438:             if is_main:
-   439:                 print(f"TRAIN_METRICS: step={step}, loss={loss.item():.4f}, fid={fid:.2f}",
-   440:                       flush=True)
-   441:                 if fid < best_fid:
-   442:                     best_fid = fid
-   443: 
-   444:     # ── Save & final eval ────────────────────────────────────────────────────
-   445:     if is_main:
-   446:         print(f"Saving checkpoint to {output_dir}/checkpoint.pth", flush=True)
-   447:         torch.save({
-   448:             'step': max_steps,
-   449:             'model_state_dict': net_raw.state_dict(),
-   450:             'ema_model_state_dict': ema_net.state_dict(),
-   451:             'optimizer_state_dict': optimizer.state_dict(),
-   452:             'best_fid': best_fid,
-   453:         }, os.path.join(output_dir, 'checkpoint.pth'))
-   454: 
-   455:         save_sample_images(net_raw, schedule, device, output_dir, max_steps,
-   456:                            num_steps=diffusion_steps, sample_steps=sample_steps,
-   457:                            tag="net_final")
-   458:         save_sample_images(ema_net, schedule, device, output_dir, max_steps,
-   459:                            num_steps=diffusion_steps, sample_steps=sample_steps,
-   460:                            tag="ema_final")
-   461: 
-   462:     eval_model = ema_net if max_steps >= 20000 else net_raw
-   463:     fid = compute_fid(eval_model, schedule, device,
-   464:                       num_samples=num_fid_samples,
-   465:                       num_steps=diffusion_steps,
-   466:                       sample_steps=sample_steps,
-   467:                       rank=rank, world_size=world_size)
-   468:     if is_main:
-   469:         print(f"TEST_METRICS: fid={fid:.2f}, best_fid={best_fid:.2f}", flush=True)
-   470: 
-   471:     if use_ddp:
-   472:         dist.destroy_process_group()
+   292: # Training Script
+   293: # ============================================================================
+   294:
+   295: if __name__ == '__main__':
+   296:     seed = int(os.environ.get('SEED', 42))
+   297:     data_dir = os.environ.get('DATA_DIR', '/data/cifar10')
+   298:     output_dir = os.environ.get('OUTPUT_DIR', '/tmp/output')
+   299:     max_steps = int(os.environ.get('MAX_STEPS', 10000))
+   300:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 10000))
+   301:     batch_size = int(os.environ.get('BATCH_SIZE', 128))
+   302:     lr = float(os.environ.get('LR', 2e-4))
+   303:     num_fid_samples = int(os.environ.get('NUM_FID_SAMPLES', 2048))
+   304:     diffusion_steps = int(os.environ.get('DIFFUSION_STEPS', 1000))
+   305:     sample_steps = int(os.environ.get('SAMPLE_STEPS', 50))
+   306:     ema_rate = float(os.environ.get('EMA_RATE', 0.9999))
+   307:
+   308:     # ── DDP setup ──────────────────────────────────────────────────────────
+   309:     use_ddp = 'RANK' in os.environ
+   310:     if use_ddp:
+   311:         dist.init_process_group(backend='nccl', timeout=timedelta(hours=2))
+   312:         local_rank = int(os.environ['LOCAL_RANK'])
+   313:         rank = int(os.environ['RANK'])
+   314:         world_size = int(os.environ['WORLD_SIZE'])
+   315:         device = torch.device(f'cuda:{local_rank}')
+   316:         torch.cuda.set_device(device)
+   317:         is_main = (rank == 0)
+   318:     else:
+   319:         device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+   320:         rank = 0
+   321:         world_size = 1
+   322:         is_main = True
+   323:
+   324:     torch.manual_seed(seed + rank)
+   325:     os.makedirs(output_dir, exist_ok=True)
+   326:
+   327:     # ── Data ────────────────────────────────────────────────────────────────
+   328:     transform = transforms.Compose([
+   329:         transforms.RandomHorizontalFlip(),
+   330:         transforms.ToTensor(),
+   331:         transforms.Normalize([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]),
+   332:     ])
+   333:     dataset = datasets.CIFAR10(data_dir, train=True, transform=transform, download=False)
+   334:     if use_ddp:
+   335:         sampler = torch.utils.data.DistributedSampler(
+   336:             dataset, num_replicas=world_size, rank=rank, shuffle=True)
+   337:         loader = torch.utils.data.DataLoader(
+   338:             dataset, batch_size=batch_size, sampler=sampler,
+   339:             num_workers=4, pin_memory=True, drop_last=True,
+   340:         )
+   341:     else:
+   342:         loader = torch.utils.data.DataLoader(
+   343:             dataset, batch_size=batch_size, shuffle=True,
+   344:             num_workers=4, pin_memory=True, drop_last=True,
+   345:         )
+   346:     data_iter = iter(loader)
+   347:
+   348:     # ── Noise scheduler (diffusers) ────────────────────────────────────────
+   349:     noise_scheduler = DDPMScheduler(
+   350:         num_train_timesteps=diffusion_steps,
+   351:         beta_schedule="linear",
+   352:         beta_start=0.0001,
+   353:         beta_end=0.02,
+   354:         clip_sample=True,
+   355:         variance_type="fixed_large",
+   356:     )
+   357:     schedule = get_schedule_tensors(noise_scheduler, device)
+   358:
+   359:     # ── Model ───────────────────────────────────────────────────────────────
+   360:     net = build_model(device)
+   361:
+   362:     ema_net = copy.deepcopy(net)
+   363:     ema_net.requires_grad_(False)
+   364:
+   365:     if use_ddp:
+   366:         net = DDP(net, device_ids=[local_rank])
+   367:     net_raw = net.module if use_ddp else net
+   368:
+   369:     optimizer = torch.optim.AdamW(net.parameters(), lr=lr, betas=(0.95, 0.999), weight_decay=1e-6, eps=1e-8)
+   370:     scaler = torch.amp.GradScaler()
+   371:
+   372:     num_params = sum(p.numel() for p in net_raw.parameters())
+   373:     if is_main:
+   374:         print(f"Model parameters: {num_params/1e6:.1f}M | GPUs: {world_size}", flush=True)
+   375:
+   376:     # ── Training loop ────────────────────────────────────────────────────────
+   377:     best_fid = float('inf')
+   378:     t0 = time.time()
+   379:     epoch = 0
+   380:
+   381:     for step in range(1, max_steps + 1):
+   382:         try:
+   383:             x, _ = next(data_iter)
+   384:         except StopIteration:
+   385:             epoch += 1
+   386:             if use_ddp:
+   387:                 sampler.set_epoch(epoch)
+   388:             data_iter = iter(loader)
+   389:             x, _ = next(data_iter)
+   390:
+   391:         x = x.to(device)
+   392:         B = x.shape[0]
+   393:
+   394:         # Sample random timesteps and add noise
+   395:         t = torch.randint(0, diffusion_steps, (B,), device=device).long()
+   396:         noise = torch.randn_like(x)
+   397:         x_t = noise_scheduler.add_noise(x, noise, t)
+   398:
+   399:         # Compute target using editable parameterization
+   400:         target = compute_training_target(x, noise, t, schedule)
+   401:
+   402:         # Forward pass
+   403:         with torch.amp.autocast(device_type='cuda'):
+   404:             pred = net(x_t, t).sample
+   405:             loss = F.mse_loss(pred, target)
+   406:
+   407:         optimizer.zero_grad()
+   408:         scaler.scale(loss).backward()
+   409:         scaler.unscale_(optimizer)
+   410:         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+   411:         scaler.step(optimizer)
+   412:         scaler.update()
+   413:
+   414:         # Update EMA
+   415:         with torch.no_grad():
+   416:             for p_ema, p in zip(ema_net.parameters(), net_raw.parameters()):
+   417:                 p_ema.mul_(ema_rate).add_(p, alpha=1 - ema_rate)
+   418:
+   419:         if is_main and step % 200 == 0:
+   420:             dt_elapsed = time.time() - t0
+   421:             print(f"step {step}/{max_steps} | loss {loss.item():.4f} | {dt_elapsed:.1f}s",
+   422:                   flush=True)
+   423:             t0 = time.time()
+   424:
+   425:         if step % eval_interval == 0 or step == max_steps:
+   426:             if is_main:
+   427:                 print(f"Eval at step {step}...", flush=True)
+   428:                 save_sample_images(net_raw, schedule, device, output_dir, step,
+   429:                                    num_steps=diffusion_steps, sample_steps=sample_steps,
+   430:                                    tag="net")
+   431:                 save_sample_images(ema_net, schedule, device, output_dir, step,
+   432:                                    num_steps=diffusion_steps, sample_steps=sample_steps,
+   433:                                    tag="ema")
+   434:             eval_model = ema_net if step >= 20000 else net_raw
+   435:             fid = compute_fid(eval_model, schedule, device,
+   436:                               num_samples=num_fid_samples,
+   437:                               num_steps=diffusion_steps,
+   438:                               sample_steps=sample_steps,
+   439:                               rank=rank, world_size=world_size)
+   440:             if is_main:
+   441:                 print(f"TRAIN_METRICS: step={step}, loss={loss.item():.4f}, fid={fid:.2f}",
+   442:                       flush=True)
+   443:                 if fid < best_fid:
+   444:                     best_fid = fid
+   445:
+   446:     # ── Save & final eval ────────────────────────────────────────────────────
+   447:     if is_main:
+   448:         print(f"Saving checkpoint to {output_dir}/checkpoint.pth", flush=True)
+   449:         torch.save({
+   450:             'step': max_steps,
+   451:             'model_state_dict': net_raw.state_dict(),
+   452:             'ema_model_state_dict': ema_net.state_dict(),
+   453:             'optimizer_state_dict': optimizer.state_dict(),
+   454:             'best_fid': best_fid,
+   455:         }, os.path.join(output_dir, 'checkpoint.pth'))
+   456:
+   457:         save_sample_images(net_raw, schedule, device, output_dir, max_steps,
+   458:                            num_steps=diffusion_steps, sample_steps=sample_steps,
+   459:                            tag="net_final")
+   460:         save_sample_images(ema_net, schedule, device, output_dir, max_steps,
+   461:                            num_steps=diffusion_steps, sample_steps=sample_steps,
+   462:                            tag="ema_final")
+   463:
+   464:     eval_model = ema_net if max_steps >= 20000 else net_raw
+   465:     fid = compute_fid(eval_model, schedule, device,
+   466:                       num_samples=num_fid_samples,
+   467:                       num_steps=diffusion_steps,
+   468:                       sample_steps=sample_steps,
+   469:                       rank=rank, world_size=world_size)
+   470:     if is_main:
+   471:         print(f"TEST_METRICS: fid={fid:.2f}, best_fid={best_fid:.2f}", flush=True)
+   472:
+   473:     if use_ddp:
+   474:         dist.destroy_process_group()
 ```
 
 ## Reference Baselines

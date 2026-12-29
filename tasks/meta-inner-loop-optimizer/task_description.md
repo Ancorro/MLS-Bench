@@ -45,7 +45,7 @@ Available reference code: `learn2learn/algorithms/maml.py`, `meta_sgd.py`, `gbml
 
 ## Fixed Pipeline & Evaluation
 - Backbone: CNN4.
-- Meta-training: 60,000 iterations, 4 tasks per meta-batch.
+- Meta-training: 60,000 iterations for 1-shot and 15,000 for 5-shot, with 4 tasks per meta-batch.
 - Inner loop: 5 steps during training, 10 steps during evaluation.
 - Benchmarks: **miniImageNet 5-way 1-shot**, **miniImageNet 5-way 5-shot**, **CIFAR-FS 5-way 5-shot**.
 - Metric: mean classification accuracy over 600 test episodes (higher is better).

@@ -3,19 +3,21 @@
 # LLM Pretraining: Normalization & Block Architecture Optimization
 
 ## Research Question
-Design improved normalization and / or transformer block structure for GPT-style language model pretraining. The change should reduce validation loss compared to the standard `LayerNorm` (with bias) in a Pre-LN block.
+Design improved normalization and / or transformer block structure for GPT-style language model pretraining. The change should reduce validation loss compared to the standard `LayerNorm` (without bias) in a Pre-LN block.
 
 ## Background
-The default architecture uses LayerNorm with affine parameters in a pre-normalization block (`x + Attn(LN(x))`, then `x + MLP(LN(x))`). Common modifications at this layer:
+The default architecture uses LayerNorm with a learnable scale and no bias in a pre-normalization block (`x + Attn(LN(x))`, then `x + MLP(LN(x))`). Common modifications at this layer:
 
 - **RMSNorm** — Zhang & Sennrich, "Root Mean Square Layer Normalization", NeurIPS 2019, arXiv:1910.07467. Drops re-centering: `RMSNorm(x) = x / sqrt(mean(x^2) + eps) * gamma`. Cheaper and used by LLaMA / PaLM / Gemma / Qwen.
 - **Post-LN vs Pre-LN** — Xiong et al., "On Layer Normalization in the Transformer Architecture", ICML 2020, arXiv:2002.04745. Pre-LN gives well-behaved gradients at initialization but typically gives slightly worse final loss than Post-LN when both train successfully.
 - **Parallel attention + MLP block** — used by GPT-J (Wang & Komatsuzaki, 2021) and PaLM (Chowdhery et al., 2022, arXiv:2204.02311): compute attention and MLP in parallel from the same normalized input, `x + Attn(LN(x)) + MLP(LN(x))`. Reduces sequential depth and is reportedly ~15% faster at large scale; small quality loss at small scale, no degradation at PaLM-62B scale.
 
 ## What you can modify
-Two regions in `nanoGPT/custom_pretrain.py`:
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
 
-1. **`LayerNorm` class** — the normalization implementation (default: LayerNorm with bias).
+Two model regions in `nanoGPT/custom_pretrain.py`:
+
+1. **`LayerNorm` class** — the normalization implementation (default: LayerNorm without bias).
 2. **`Block` class** — how attention and MLP are composed with residual connections.
 
 Specifically, you may modify:
@@ -24,7 +26,7 @@ Specifically, you may modify:
 - The residual-connection structure.
 - How attention and MLP sublayers are combined (sequential vs. parallel).
 
-Changes must remain local to block structure and must not alter the dataset, tokenizer, training loop, optimizer schedule, or evaluation pipeline.
+Changes must remain local to block structure and must not alter the dataset, tokenizer, training loop, optimizer schedule implementation, or evaluation pipeline.
 
 ## Reference baselines
 - `rmsnorm` — replace LayerNorm with RMSNorm, otherwise Pre-LN.
@@ -63,7 +65,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: """
      4: 
      5: import math
@@ -503,7 +505,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

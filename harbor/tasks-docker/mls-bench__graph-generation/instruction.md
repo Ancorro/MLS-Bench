@@ -598,7 +598,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 
@@ -614,7 +614,7 @@ a baseline reproduction.
 In `pytorch-geometric/custom_graphgen.py`:
 
 ```python
-Lines 446–578:
+Lines 446–582:
    443: # ============================================================================
    444: # EDITABLE REGION START (lines 446-590)
    445: # ============================================================================
@@ -749,11 +749,15 @@ Lines 446–578:
    574:             adj = adj * node_mask.unsqueeze(-1) * node_mask.unsqueeze(-2)
    575:             node_counts = node_mask.sum(dim=-1).long()
    576:             node_counts = torch.clamp(node_counts, min=2)
-   577:         return adj, node_counts
-   578: 
-   579: # ============================================================================
-   580: # EDITABLE REGION END (lines 446-590)
-   581: # ============================================================================
+   577:             # The evaluator slices the leading node_counts rows and columns.
+   578:             order = node_mask.argsort(dim=1, descending=True, stable=True)
+   579:             adj = adj.gather(1, order.unsqueeze(2).expand_as(adj))
+   580:             adj = adj.gather(2, order.unsqueeze(1).expand_as(adj))
+   581:         return adj, node_counts
+   582:
+   583: # ============================================================================
+   584: # EDITABLE REGION END (lines 446-590)
+   585: # ============================================================================
 ```
 
 ### `gran` baseline — editable region  [READ-ONLY — reference implementation]
@@ -761,7 +765,7 @@ Lines 446–578:
 In `pytorch-geometric/custom_graphgen.py`:
 
 ```python
-Lines 446–637:
+Lines 446–641:
    443: # ============================================================================
    444: # EDITABLE REGION START (lines 446-590)
    445: # ============================================================================
@@ -954,12 +958,16 @@ Lines 446–637:
    632:             # when initialized from random adjacency at inference time).
    633:             node_counts = (adj.sum(dim=-1) > 0).long().sum(dim=-1)
    634:             node_counts = torch.clamp(node_counts, min=2)
-   635: 
-   636:         return adj, node_counts
-   637: 
-   638: # ============================================================================
-   639: # EDITABLE REGION END (lines 446-590)
-   640: # ============================================================================
+   635:             # The evaluator slices the leading node_counts rows and columns.
+   636:             order = (adj.sum(dim=-1) > 0).long().argsort(dim=1, descending=True, stable=True)
+   637:             adj = adj.gather(1, order.unsqueeze(2).expand_as(adj))
+   638:             adj = adj.gather(2, order.unsqueeze(1).expand_as(adj))
+   639:
+   640:         return adj, node_counts
+   641:
+   642: # ============================================================================
+   643: # EDITABLE REGION END (lines 446-590)
+   644: # ============================================================================
 ```
 
 ### `digress` baseline — editable region  [READ-ONLY — reference implementation]
@@ -967,7 +975,7 @@ Lines 446–637:
 In `pytorch-geometric/custom_graphgen.py`:
 
 ```python
-Lines 446–671:
+Lines 446–675:
    443: # ============================================================================
    444: # EDITABLE REGION START (lines 446-590)
    445: # ============================================================================
@@ -1194,12 +1202,16 @@ Lines 446–671:
    666:             adj = adj * node_mask_pred.unsqueeze(-1) * node_mask_pred.unsqueeze(-2)
    667:             node_counts = node_mask_pred.sum(dim=-1).long()
    668:             node_counts = torch.clamp(node_counts, min=2)
-   669: 
-   670:         return adj, node_counts
-   671: 
-   672: # ============================================================================
-   673: # EDITABLE REGION END (lines 446-590)
-   674: # ============================================================================
+   669:             # The evaluator slices the leading node_counts rows and columns.
+   670:             order = node_mask_pred.argsort(dim=1, descending=True, stable=True)
+   671:             adj = adj.gather(1, order.unsqueeze(2).expand_as(adj))
+   672:             adj = adj.gather(2, order.unsqueeze(1).expand_as(adj))
+   673:
+   674:         return adj, node_counts
+   675:
+   676: # ============================================================================
+   677: # EDITABLE REGION END (lines 446-590)
+   678: # ============================================================================
 ```
 
 

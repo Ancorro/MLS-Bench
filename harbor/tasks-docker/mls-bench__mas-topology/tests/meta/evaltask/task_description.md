@@ -11,7 +11,7 @@ MacNet (Qian et al., "Scaling Large-Language-Model-based Multi-Agent Collaborati
 
 Reference topology families (the typical baselines):
 - **Chain** (`0→1→2→…→N-1`) — deep iterative refinement, no diversity.
-- **Star** — all source agents feed a single hub — broad parallel exploration, no depth.
+- **Star** — node 0 sends its solution to every other agent in parallel.
 - **Layered (MLP-like)** — partition nodes into layers, fully connect adjacent layers — balances breadth and depth.
 
 ## What you can modify
@@ -33,7 +33,7 @@ The underlying LLM backbones, prompts, aggregation machinery, and evaluators are
 
 ## Reference baselines
 - `chain` — `0→1→…→N-1`.
-- `star` — all nodes feed into one hub.
+- `star` — node 0 broadcasts to all other nodes.
 - `layered` — MLP-like layered DAG.
 
 ## Fixed Pipeline / Evaluation
@@ -47,7 +47,7 @@ Each topology is evaluated with **4 agent nodes** across three settings (2 bench
 
 ### Metrics
 - **`pass_at_1_deepseek` / `pass_at_1_qwen`** (HumanEval, higher is better) — fraction of problems whose generated code passes all unit tests on the first attempt.
-- **`srdd_exec_rate`** (SRDD, higher is better) — fraction of generated software projects whose entry point (`main.py`) executes without crashing (exit code 0 / running at timeout / no Traceback).
+- **`srdd_exec_rate`** (SRDD, higher is better) — fraction of generated software projects whose entry point exits with code 0 or is still running at 10 seconds, with no traceback on standard error in either case. The runner uses `main.py` or, if absent, the only Python file in the project directory.
 
 The SRDD prompts come from the SRDD (Software Requirement Description Dataset) released with ChatDev (Qian et al., "ChatDev: Communicative Agents for Software Development", arXiv:2307.07924); 20 prompts are sampled across the 5 SRDD categories. A good topology should generalize across all three settings rather than over-specializing to one model or benchmark.
 

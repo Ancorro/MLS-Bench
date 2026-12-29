@@ -46,6 +46,10 @@ class ScalingLawModel:
 `benchmark_name` lets you use different law families for `vocab`, `lrbsz`, and `dataconstrained` while still keeping one shared symbolic expression per benchmark and fitting group-specific coefficients.
 
 
+## Prediction quality
+
+The score weights calibrated log root mean squared error and log mean absolute error in a 3 to 2 ratio. Smaller errors are better. The final score uses the geometric mean across settings.
+
 ## Your Workspace
 
 You are working inside `/workspace`. The package source tree

@@ -23,7 +23,7 @@ def generate_topology(node_num: int) -> list[tuple[int, int]]:
     Constraints:
     - Must form a valid DAG (no cycles)
     - All nodes 0..node_num-1 should be reachable from at least one path
-    - Edges must go from lower-indexed to higher-indexed nodes
+    - Lower-to-higher node indices are recommended
 
     Args:
         node_num: Number of agent nodes (e.g., 4, 8, 16)

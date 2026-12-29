@@ -1,5 +1,5 @@
 """Custom GPT-2 Pretraining Script with Native Low-Bit Linear (BitLinear)
-Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+Based on Andrej Karpathy's nanoGPT.
 
 This script replaces standard nn.Linear with BitLinear, which uses native
 low-precision weights (binary/ternary) during both training and inference,

@@ -65,7 +65,7 @@ information. Returning a bare tensor (or a `None` layout) charges every
 element at FP16. Scale/zero-point metadata is not charged. Bits are counted
 on the returned tensor in its own coordinates, the values attention reads: a
 transform-domain quantizer (for example a rotation) whose inverse-transformed
-values are not `2**bits` distinct values per group must declare more bits,
+values exceed `2**bits` distinct values per group must declare more bits,
 and a 32-element group of arbitrary values needs 5.
 
 ## What You Cannot Modify

@@ -13,6 +13,7 @@ Metrics are keyed by dataset name, e.g. d4rl_score_pen_human_v1.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -73,17 +74,19 @@ class Parser(OutputParser):
         eval_lines: list[str] = []
 
         for line in output.splitlines():
-            match = re.search(r"D4RL score:\s*(-?[\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)", line, re.IGNORECASE)
+            match = re.search(r"D4RL score:\s*(\S+)", line, re.IGNORECASE)
             if match:
-                raw = match.group(1).lower()
-                score = float(raw)
                 eval_lines.append(line.strip())
-                if not (score != score or abs(score) == float("inf")):
-                    scores.append(score)
+                try:
+                    scores.append(float(match.group(1)))
+                except ValueError:
+                    scores.append(float("nan"))
 
         metrics: dict = {}
         feedback = ""
 
+        if scores and not math.isfinite(scores[-1]):
+            return "Invalid final D4RL score: " + eval_lines[-1], {}
         if scores:
             final_score = scores[-1]
             metric_key = "d4rl_score_" + cmd_label.replace("-", "_")

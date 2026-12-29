@@ -69,7 +69,9 @@ class Parser(OutputParser):
                 B_est = np.frombuffer(base64.b64decode(payload), dtype=np.float64)
             except Exception:
                 continue
-            if B_est.shape[0] != n_nodes * n_nodes:
+            if int(n_s) != n_nodes or B_est.size != n_nodes * n_nodes:
+                continue
+            if not np.isfinite(B_est).all():
                 continue
             B_est = B_est.reshape(n_nodes, n_nodes)
 

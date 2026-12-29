@@ -86,6 +86,9 @@ class Parser(OutputParser):
         # test-command label is ``n<N>-k<K>`` (hyphen); compare on the parsed
         # (n_features, secret_size) so the two formats match.
         want = _parse_tag(cmd_label) if cmd_label else (None, None)
+        expected_runs = {(s, o) for s in range(5) for o in range(3)}
+        seen = set()
+        run_seed = None
         for m in _PRED_RE.finditer(raw_output):
             tag, seed_s, si_s, order_s, n_s, payload = m.groups()
             n_features, secret_size = _parse_tag(tag)
@@ -96,22 +99,25 @@ class Parser(OutputParser):
             # easier config) would be averaged into this command's metric.
             if want[0] is not None and (n_features, secret_size) != want:
                 continue
-            seed = int(seed_s)
-            secret_index = int(si_s)
-            order_index = int(order_s)
-            n = int(n_s)
-            seed = int(seed_s)
-            secret_index = int(si_s)
-            order_index = int(order_s)
-            n = int(n_s)
             try:
-                packed = np.frombuffer(base64.b64decode(payload), dtype=np.uint8)
-                preds = np.unpackbits(packed)[:n].astype(np.float32)
-            except Exception:  # malformed payload -> skip run
+                seed = int(seed_s)
+                secret_index = int(si_s)
+                order_index = int(order_s)
+                n = int(n_s)
+                packed = np.frombuffer(base64.b64decode(payload, validate=True), dtype=np.uint8)
+            except ValueError:
                 continue
-            if preds.shape[0] != n:
+            run = (secret_index, order_index)
+            if n <= 0 or packed.size != (n + 7) // 8:
                 continue
-
+            if want[0] is not None:
+                # Fixed benchmark settings use one seed and 5 x 3 runs.
+                if (n != 16_384 or run not in expected_runs or run in seen
+                        or (run_seed is not None and seed != run_seed)):
+                    return ParseResult(feedback="Invalid parity evaluation run.", metrics={})
+                run_seed = seed
+                seen.add(run)
+            preds = np.unpackbits(packed)[:n].astype(np.float32)
             key = (n_features, secret_size, seed, secret_index, n)
             if key not in truth_cache:
                 config = dgp.make_config(
@@ -136,6 +142,8 @@ class Parser(OutputParser):
         # Recover steps for mean_steps (informational, matches old metric).
         steps = [int(m.group(3)) for m in _RUN_RE.finditer(raw_output)]
 
+        if want[0] is not None and len(accuracies) != len(expected_runs):
+            return ParseResult(feedback="Incomplete parity evaluation.", metrics={})
         if not accuracies:
             feedback_parts.append(raw_output[-3000:])
             return ParseResult(feedback="\n\n".join(feedback_parts), metrics={})

@@ -158,7 +158,7 @@ The algorithm is evaluated across three bit-widths:
 
 Primary metric: `wikitext2_ppl` — WikiText-2 perplexity after the real
 QDQ roundtrip, lower is better.
-Secondary metric: `degradation` — `wikitext2_ppl - fp16_ppl`, where
+Reported only (unscored): `degradation` — `wikitext2_ppl - fp16_ppl`, where
 `fp16_ppl` is the FP baseline measured before any quantization.
 
 Note on absolute PPL vs. literature (OmniQuant / EfficientQAT tables):
@@ -193,4 +193,4 @@ giving a tighter quantization grid than STE.
 ### finetune_then_ptq
 Full-precision fine-tune on WikiText-2 (same schedule as QAT methods)
 followed by RTN quantization. Isolates the in-domain fine-tune signal
-from the QAT signal; a valid QAT method must outperform this baseline.
+from the QAT signal; outperforming this baseline is a research goal, not a validity condition.

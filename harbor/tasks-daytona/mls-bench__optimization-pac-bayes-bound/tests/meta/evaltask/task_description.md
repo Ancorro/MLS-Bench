@@ -1,7 +1,7 @@
 # Task: PAC-Bayes Generalization Bound Optimization
 
 ## Research Question
-Design a tighter PAC-Bayes generalization bound by optimizing the bound formulation, prior/posterior parameterization, and KL divergence estimation for stochastic neural networks.
+Can a better training objective improve the posterior of a stochastic neural network under a fixed prior, fixed KL calculation and fixed evaluation formulas?
 
 ## Background
 PAC-Bayes theory provides non-vacuous generalization bounds for stochastic classifiers (McAllester, "Some PAC-Bayesian Theorems", *Machine Learning* 37, 1999; Catoni, "PAC-Bayesian Supervised Classification", IMS Lecture Notes Vol. 56, 2007). Given a prior distribution `P` over hypotheses (chosen before seeing data) and a posterior `Q` (learned from data), PAC-Bayes bounds certify that with high probability `1 - delta`, the true risk of a stochastic classifier sampled from `Q` is bounded.
@@ -13,17 +13,12 @@ The key components of a PAC-Bayes bound are:
 - **KL divergence**: `KL(Q || P)` measuring complexity of the posterior relative to the prior.
 - **Bound formula**: how these terms combine to yield the final certificate.
 
-Standard bounds include:
+Write `KL_term = KL(Q || P) + log(2 sqrt(n) / delta)`. Standard bounds include:
 - **McAllester / Maurer**: `risk + sqrt(KL_term / (2n))` — simple but loose.
 - **Catoni / Lambda**: `risk / (1 - lam/2) + KL_term / (n * lam * (1 - lam/2))` — tighter with tuned `lam` (Catoni, 2007).
-- **Quadratic / inverted-kl**: `(sqrt(risk + KL_term) + sqrt(KL_term))^2` — better at low risk; PAC-Bayes-kl inversion (Seeger, 2002; Maurer, 2004) is provably the tightest.
+- **Quadratic**: `(sqrt(risk + c) + sqrt(c))^2` with `c = KL_term / (2n)`. The evaluator separately uses binary KL inversion (Seeger, 2002; Maurer, 2004).
 
-The bound can be further tightened through:
-- Optimizing the bound functional form (beyond classical inequalities).
-- Better training objectives that minimize the bound directly.
-- Improved risk certificate evaluation (e.g., PAC-Bayes-kl inversion).
-- Data-dependent prior construction.
-- Tighter KL estimation or alternative divergence measures.
+You can experiment with the bound used for training. Your own certificate evaluation is diagnostic. The fixed evaluator uses majority-vote error, which differs from the average error of classifiers sampled from the posterior. Treat the reported certificate as a benchmark metric. A guarantee for the majority vote would need separate justification.
 
 ## What to Implement
 Implement the `BoundOptimizer` class in `custom_pac_bayes.py`. You must implement:
@@ -46,11 +41,11 @@ The bound optimizer is tested on three settings:
 2. **MNIST-CNN**: 4-layer CNN (2 conv + 2 fc) on MNIST.
 3. **FashionMNIST-CNN**: same CNN architecture on FashionMNIST.
 
-**Primary metric**: `risk_certificate` (0-1 loss PAC-Bayes bound) — **lower is better** (tighter bound). Test error, KL divergence, cross-entropy-style bound, and empirical 0-1 risk are also recorded.
+Each setting gives equal weight to `risk_certificate`, test error, the cross-entropy bound and empirical 0-1 risk. Lower is better for all four.
 
 Training uses data-dependent priors: 50% of training data trains a deterministic prior, 50% evaluates the bound (Pérez-Ortiz et al., 2021).
 
 ## Baselines (paper-cited bound formulations)
 - **mcallester** — McAllester / Maurer bound: `risk + sqrt((KL + log(2 sqrt(n) / delta)) / (2n))` (McAllester, *Machine Learning* 1999; Maurer, "A Note on the PAC-Bayesian Theorem", arXiv:cs/0411099, 2004).
-- **catoni** — Catoni's lambda bound (Catoni, IMS Lecture Notes 56, 2007); paper-default `lambda` tuned over a small grid.
-- **quadratic** — quadratic / kl-inversion bound (Seeger, 2002; Maurer, 2004); standard inverted-kl form `(sqrt(risk + KL_term) + sqrt(KL_term))^2`.
+- **catoni** — Catoni's lambda bound (Catoni, IMS Lecture Notes 56, 2007); `lambda` optimized jointly during training.
+- **quadratic** — quadratic training objective with `c = KL_term / (2n)` as above.

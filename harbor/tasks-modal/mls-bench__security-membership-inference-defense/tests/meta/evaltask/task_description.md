@@ -7,7 +7,7 @@ How can we design a stronger training-time regularizer that reduces membership i
 Membership inference attacks exploit the gap between train and non-train examples, often through confidence or loss statistics. Many defenses regularize predictions to reduce overconfidence and shrink the train-test generalization gap, but stronger privacy often hurts utility. Common training-time regularizers include label smoothing, the confidence penalty (Pereyra et al., ICLR Workshop 2017, arXiv:1701.06548) which penalizes low-entropy outputs, and RelaxLoss (Chen, Yu, Fritz, ICLR 2022, arXiv:2207.05801), which relaxes the per-example training objective once confidence is already high so that training and held-out distributions become harder to distinguish.
 
 ## Task
-Implement a better privacy-preserving training objective in `bench/membership/custom_membership_defense.py`. The fixed harness will train a model on a 50/50 train/non-train split of the full dataset, then run a confidence-based membership inference attack on train versus held-out examples.
+Implement a better privacy-preserving training objective in `pytorch-vision/custom_membership_defense.py`. The fixed harness will train a model on a 50/50 train/non-train split of the full dataset, then run a confidence-based membership inference attack on train versus held-out examples.
 
 Your method should improve the privacy-utility tradeoff: bring the membership-attack AUC close to 0.5 (chance) while retaining high test accuracy.
 

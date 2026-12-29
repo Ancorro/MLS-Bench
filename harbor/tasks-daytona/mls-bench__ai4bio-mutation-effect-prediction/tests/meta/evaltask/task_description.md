@@ -48,11 +48,11 @@ The model is evaluated on DMS assays from the ProteinGym benchmark (Notin et al.
 
 ## Baselines
 Reference baselines on the same fixed pipeline:
-- **Ridge regression** on concatenated `[embedding, delta_embedding]` features.
-- **MLP** prediction head over the same concatenated features.
-- **Reshape-CNN** that reshapes the 1280-dim embedding into a 2D grid and applies small convolutions before regression.
+- **Ridge regression** on `delta_embedding`.
+- **MLP** prediction head on `delta_embedding`.
+- **Reshape-CNN** that concatenates `embedding` and `delta_embedding` and applies one-dimensional convolutions before regression.
 
-All baselines see the same ESM-2 embeddings, the same CV splits, and the same train/test loop; they differ only in the prediction head.
+All baselines see the same ESM-2 embeddings, the same CV splits, and the same train/test loop; they use different prediction heads and may set the allowed optimizer overrides.
 
 ## Editable Region
 The `MutationPredictor` class lives between `EDITABLE SECTION START` and `EDITABLE SECTION END` markers in `custom_mutation_pred.py`. You may define helper classes, layers, or functions within this region. The region must contain a `MutationPredictor` class that is an `nn.Module` with the specified interface.

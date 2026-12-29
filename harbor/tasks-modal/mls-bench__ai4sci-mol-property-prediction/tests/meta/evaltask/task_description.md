@@ -39,7 +39,7 @@ class MolBatch:
     atom_tokens: Tensor    # [B, max_tokens] Uni-Mol vocabulary token ids (with [CLS]/[SEP])
     edge_types: Tensor     # [B, max_tokens, max_tokens] atom-pair type ids
 
-    # Targets (normalized for regression tasks)
+    # Training targets. During evaluation the model receives zeros in targets.
     targets: Tensor        # [B, num_tasks]
     target_mask: Tensor    # [B, num_tasks] 1=valid label, 0=missing
 ```
@@ -48,7 +48,7 @@ Additional attributes set dynamically on the batch:
 - `batch._unimol_dist`: [B, max_tokens, max_tokens] distance matrix for Uni-Mol tokens.
 - `batch._unimol_token_mask`: [B, max_tokens] 1=valid token, 0=padding.
 
-## Atom Features (`ATOM_DIM = 136`)
+## Atom Features (`ATOM_DIM = 141`)
 One-hot encodings of: atomic_num (118), degree (6), formal_charge (5), num_Hs (5), hybridization (5), aromatic (1), in_ring (1).
 
 ## Bond Features (`EDGE_DIM = 9`)

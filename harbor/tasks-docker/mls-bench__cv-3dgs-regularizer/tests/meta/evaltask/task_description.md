@@ -60,7 +60,7 @@ scalar tensor.
   | `sh0`       | `[N, 1, 3]` | DC spherical-harmonic coefficients |
   | `shN`       | `[N, K, 3]` | higher-order SH, K depends on degree |
 
-- `step` — current training iteration (`0` to `max_steps - 1`).
+- `step` — current training iteration (`1` to `max_steps`).
 - `scene_scale` — approximate scene radius for distance normalization.
 
 ### Output
@@ -94,7 +94,8 @@ The regularizer is the only quantity you change.
 
 Evaluation runs on Mip-NeRF 360 scenes (Barron et al., 2022) with every 8th
 image held out for testing. Each scene is trained for 30k steps under the
-fixed schedule and evaluated on held-out views.
+fixed schedule and evaluated on held-out views. Scoring uses each scene’s
+best PSNR at steps 7,000 and 30,000.
 
 | Metric  | Direction | Description |
 |---------|-----------|-------------|

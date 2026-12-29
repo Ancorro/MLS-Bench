@@ -28,7 +28,7 @@ Implement the `Custom` class in `InverseBench/algo/custom.py`. You must implemen
 The pretrained denoiser, the forward-operator definitions, and the evaluation problems are fixed; the algorithm only chooses how to combine these pieces.
 
 ## Editable Region
-The entire `InverseBench/algo/custom.py` file is editable. You may define any helper classes/functions within this file.
+You may edit both `InverseBench/algo/custom.py` and `InverseBench/configs/algorithm/custom.yaml` in full. Define helper classes or functions in the Python file and set algorithm parameters in the YAML file.
 
 
 ## Your Workspace

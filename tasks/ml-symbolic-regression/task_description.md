@@ -7,12 +7,12 @@ Design a genetic-programming search strategy for symbolic regression that more r
 Symbolic regression searches the space of mathematical expressions for one that fits observed `(X, y)` data. Genetic programming (GP) maintains a population of expression trees and evolves them by selection, crossover, and mutation. The central tensions are exploration vs. exploitation, controlling expression complexity (bloat), and avoiding premature convergence to local optima.
 
 Reference baselines (provided as `edit_ops` over the same `custom_sr.py` skeleton):
-- **Standard GP** — Koza, *Genetic Programming*, MIT Press 1992. Tournament selection (default tournament size 7), subtree crossover (rate 0.9), subtree mutation (rate 0.05), raw MSE fitness, elitism = 1 best individual, max tree depth 17.
+- **Standard GP** — Koza, *Genetic Programming*, MIT Press 1992. Tournament selection (default tournament size 7), subtree crossover (rate 0.9), subtree mutation (rate 0.05), raw MSE fitness, elitism = 1 best individual, initial depth up to 6 and evolution depth argument 8.
 - **Parsimony GP** — adds a length penalty: fitness becomes `MSE + alpha * tree_size`. Reference: Poli & McPhee, "Parsimony Pressure Made Easy", GECCO 2008 ([proceedings](https://dl.acm.org/doi/10.1145/1389095.1389340)).
 - **Lexicase GP** — Spector 2012; for symbolic regression typically ε-lexicase: La Cava, Spector, Danai, "ε-Lexicase Selection for Regression", GECCO 2016. Selects parents by filtering candidates on randomly ordered training cases, keeping only those within ε of the best on each case.
 
 ## Implementation Contract
-The agent edits `gplearn/custom_sr.py` and provides four functions:
+The agent edits `gplearn/custom_sr.py` and provides five functions. The driver calls `fitness_function` and `evolve_one_generation` directly. The latter receives `max_depth=8` for a population of 500 over 50 generations:
 
 ```python
 def fitness_function(tree, X, y) -> float:
@@ -39,7 +39,7 @@ def evolve_one_generation(population, fitnesses, X_train, y_train,
     ...
 ```
 
-Available helpers from the skeleton: `safe_evaluate(tree, X)`, `generate_tree('grow'|'full', max_depth, n_features)`, `Tree.copy/size/depth/get_all_nodes()`. Reference code that may be read for context: `gplearn/gplearn/genetic.py`, `gplearn/gplearn/_program.py`, `gplearn/gplearn/fitness.py`. The output must remain an executable symbolic expression, not a black-box predictor.
+Available helpers from the skeleton: `safe_evaluate(tree, X)`, `generate_tree('grow'|'full', max_depth, n_features)`, `Node.copy/size/depth/get_all_nodes()`. Reference code that may be read for context: `gplearn/gplearn/genetic.py`, `gplearn/gplearn/_program.py`, `gplearn/gplearn/fitness.py`. The output must remain an executable symbolic expression, not a black-box predictor.
 
 ## Fixed Pipeline & Evaluation
 Your GP is evaluated on a held-out suite of standard symbolic-regression
@@ -48,8 +48,8 @@ bivariate targets — polynomial, transcendental, and trigonometric). The exact
 target functions are **not** disclosed: at run time the fixed driver hands your
 search only sampled `(X_train, y_train)` training pairs and a set of test inputs
 `X_test`. Your search must fit those samples and produce an executable
-expression; the best evolved expression is evaluated on the held-out test inputs
-by a host-side scorer.
+expression. The driver evaluates the best evolved expression on the test inputs,
+and the host scores the resulting predictions against the hidden labels.
 
 Metric: **R²** on the held-out test set (higher is better; max 1.0). A train-set
 fit summary (train R² and the discovered expression) is reported as feedback.

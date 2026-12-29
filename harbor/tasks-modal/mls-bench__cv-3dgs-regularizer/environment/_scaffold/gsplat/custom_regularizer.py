@@ -1,7 +1,7 @@
 """Custom regularizer for 3D Gaussian Splatting training.
 
 Your `compute_regularizer` is added directly to the photometric loss
-(0.8 * L1 + 0.2 * SSIM) every training step. The goal is to design a
+(0.8 * L1 + 0.2 * (1 - SSIM)) every training step. The goal is to design a
 regularization term, computed only from the Gaussian parameters (no
 ground-truth depth or normals), that improves novel-view reconstruction
 quality on MipNeRF360 scenes — higher PSNR / SSIM, lower LPIPS.
@@ -12,7 +12,7 @@ Call signature:
 
 Where:
     splats        torch.nn.ParameterDict, keys below (first dim = N Gaussians)
-    step          int, current iteration (0 .. max_steps-1)
+    step          int, current iteration (1 .. max_steps)
     scene_scale   float, approx scene radius for distance normalization
 
 splats keys (tensor shapes):

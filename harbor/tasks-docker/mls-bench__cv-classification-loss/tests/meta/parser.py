@@ -43,16 +43,16 @@ class Parser(OutputParser):
         metrics: dict = {}
         feedback = ""
 
-        for line in output.splitlines():
-            if "TEST_METRICS:" not in line:
-                continue
-            pairs = re.findall(r"(\w+)=([\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)", line, re.IGNORECASE)
-            for key, raw in pairs:
-                val = float(raw.lower())
-                metric_key = f"{key}_{cmd_label}"
-                metrics[metric_key] = val
-            if metrics:
-                parts = [f"{k}={v:.2f}" for k, v in metrics.items()]
-                feedback = f"Final metrics ({cmd_label}): " + ", ".join(parts)
+        # The fixed trainer prints one final best accuracy, in percent.
+        results = [line.strip() for line in output.splitlines()
+                   if line.strip().startswith("TEST_METRICS:")]
+        if len(results) != 1:
+            return "Expected one final test accuracy.", {}
+        match = re.fullmatch(r"TEST_METRICS:\s*test_acc=(\d+(?:\.\d+)?)", results[0])
+        if not match or not 0 <= float(match.group(1)) <= 100:
+            return "Invalid test accuracy percentage.", {}
+        accuracy = float(match.group(1))
+        metrics[f"test_acc_{cmd_label}"] = accuracy
+        feedback = f"Final metrics ({cmd_label}): test_acc={accuracy:.2f}"
 
         return feedback, metrics

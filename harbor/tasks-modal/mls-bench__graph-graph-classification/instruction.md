@@ -355,120 +355,122 @@ stay unchanged.
    260:         dropout=args.dropout,
    261:     ).to(device)
    262: 
-   263:     # ── Parameter Budget Check (first fold only) ──
-   264:     # Budget = 1.05x total model params with largest baseline readout.
-   265:     # GMT readout: seed(H) + MultiheadAttention(4*H*H+4*H) + 2*LayerNorm(4*H)
-   266:     #   + FFN(4*H*H+3*H) = 8*H*H + 12*H
-   267:     # Set2Set readout: LSTM(H,H) = 8*H*H+8*H, proj Linear(2H,H) = 2*H*H+H
-   268:     #   total = 10*H*H + 9*H
-   269:     # Set2Set is larger, so we take the max.
-   270:     _H = args.hidden_dim
-   271:     _n_params = sum(p.numel() for p in model.parameters())
-   272:     _readout_params = sum(p.numel() for p in model.readout.parameters())
-   273:     _fixed_params = _n_params - _readout_params
-   274:     _gmt_readout = 8 * _H * _H + 12 * _H
-   275:     _set2set_readout = 10 * _H * _H + 9 * _H  # LSTM(8H^2+8H) + proj(2H^2+H)
-   276:     _max_readout = max(_gmt_readout, _set2set_readout)
-   277:     _param_budget = int((_fixed_params + _max_readout) * 1.05)
-   278:     print(f"Model parameters: {_n_params:,} (budget: {_param_budget:,})", flush=True)
-   279: 
-   280:     optimizer = Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-   281:     scheduler = CosineAnnealingLR(optimizer, T_max=args.epochs)
-   282: 
-   283:     best_val_acc = -1.0
-   284:     best_test_acc = 0.0
-   285:     best_test_f1 = 0.0
-   286: 
-   287:     for epoch in range(args.epochs):
-   288:         train_loss = train_epoch(model, train_loader, optimizer, device)
-   289:         val_acc, val_f1 = evaluate(model, val_loader, device)
-   290:         scheduler.step()
-   291: 
-   292:         if val_acc > best_val_acc:
-   293:             best_val_acc = val_acc
-   294:             # Only touch the test set when val improves; the reported
-   295:             # numbers correspond to the epoch selected by val accuracy.
-   296:             test_acc, test_f1 = evaluate(model, test_loader, device)
-   297:             best_test_acc = test_acc
-   298:             best_test_f1 = test_f1
-   299: 
-   300:         if (epoch + 1) % 50 == 0 or epoch == 0:
-   301:             print(
-   302:                 f"TRAIN_METRICS: fold_epoch epoch={epoch+1} "
-   303:                 f"train_loss={train_loss:.4f} val_acc={val_acc:.2f} "
-   304:                 f"val_f1={val_f1:.2f} lr={optimizer.param_groups[0]['lr']:.6f}",
-   305:                 flush=True,
-   306:             )
-   307: 
-   308:     return best_test_acc, best_test_f1
+   263:     # SAGPool is the largest configured baseline at H=64. It has two
+   264:     # pooling layers and a 6H -> H projection. Its classifier starts at H
+   265:     # even when the submitted readout changes the classifier input width.
+   266:     from torch_geometric.nn.pool import SAGPooling
+   267:     h = args.hidden_dim
+   268:     with torch.random.fork_rng(devices=[]):
+   269:         pool_params = sum(p.numel() for p in SAGPooling(h, ratio=0.5).parameters())
+   270:     baseline_params = (
+   271:         sum(p.numel() for p in model.backbone.parameters())
+   272:         + 2 * pool_params + (6 * h + 1) * h
+   273:         + (h + 1) * h
+   274:         + sum(p.numel() for p in model.classifier[1:].parameters())
+   275:     )
+   276:     budget = int(baseline_params * 1.05)
+   277:     n_params = sum(p.numel() for p in model.parameters())
+   278:     print(f"Model parameters: {n_params:,} (budget: {budget:,})", flush=True)
+   279:     if n_params > budget:
+   280:         raise ValueError(f"Model exceeds parameter budget: {n_params} > {budget}")
+   281:
+   282:     optimizer = Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+   283:     scheduler = CosineAnnealingLR(optimizer, T_max=args.epochs)
+   284:
+   285:     best_val_acc = -1.0
+   286:     best_test_acc = 0.0
+   287:     best_test_f1 = 0.0
+   288:
+   289:     for epoch in range(args.epochs):
+   290:         train_loss = train_epoch(model, train_loader, optimizer, device)
+   291:         val_acc, val_f1 = evaluate(model, val_loader, device)
+   292:         scheduler.step()
+   293:
+   294:         if val_acc > best_val_acc:
+   295:             best_val_acc = val_acc
+   296:             # Only touch the test set when val improves; the reported
+   297:             # numbers correspond to the epoch selected by val accuracy.
+   298:             test_acc, test_f1 = evaluate(model, test_loader, device)
+   299:             best_test_acc = test_acc
+   300:             best_test_f1 = test_f1
+   301:
+   302:         if (epoch + 1) % 50 == 0 or epoch == 0:
+   303:             print(
+   304:                 f"TRAIN_METRICS: fold_epoch epoch={epoch+1} "
+   305:                 f"train_loss={train_loss:.4f} val_acc={val_acc:.2f} "
+   306:                 f"val_f1={val_f1:.2f} lr={optimizer.param_groups[0]['lr']:.6f}",
+   307:                 flush=True,
+   308:             )
    309: 
-   310: 
-   311: def main():
-   312:     parser = argparse.ArgumentParser(description="Graph Classification Readout Benchmark")
-   313:     parser.add_argument('--dataset', type=str, required=True,
-   314:                         choices=['MUTAG', 'PROTEINS', 'NCI1'])
-   315:     parser.add_argument('--data-root', type=str, default='/data/TUDataset')
-   316:     parser.add_argument('--hidden-dim', type=int, default=64)
-   317:     parser.add_argument('--num-layers', type=int, default=5)
-   318:     parser.add_argument('--epochs', type=int, default=350)
-   319:     parser.add_argument('--batch-size', type=int, default=32)
-   320:     parser.add_argument('--lr', type=float, default=0.01)
-   321:     parser.add_argument('--weight-decay', type=float, default=0.0)
-   322:     parser.add_argument('--dropout', type=float, default=0.5)
-   323:     parser.add_argument('--num-folds', type=int, default=10)
-   324:     parser.add_argument('--seed', type=int, default=42)
-   325:     parser.add_argument('--output-dir', type=str, default='.')
-   326:     args = parser.parse_args()
-   327: 
-   328:     # Reproducibility
-   329:     torch.manual_seed(args.seed)
-   330:     np.random.seed(args.seed)
-   331:     random.seed(args.seed)
-   332:     torch.cuda.manual_seed_all(args.seed)
-   333:     torch.backends.cudnn.deterministic = True
-   334: 
-   335:     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+   310:     return best_test_acc, best_test_f1
+   311:
+   312:
+   313: def main():
+   314:     parser = argparse.ArgumentParser(description="Graph Classification Readout Benchmark")
+   315:     parser.add_argument('--dataset', type=str, required=True,
+   316:                         choices=['MUTAG', 'PROTEINS', 'NCI1'])
+   317:     parser.add_argument('--data-root', type=str, default='/data/TUDataset')
+   318:     parser.add_argument('--hidden-dim', type=int, default=64)
+   319:     parser.add_argument('--num-layers', type=int, default=5)
+   320:     parser.add_argument('--epochs', type=int, default=350)
+   321:     parser.add_argument('--batch-size', type=int, default=32)
+   322:     parser.add_argument('--lr', type=float, default=0.01)
+   323:     parser.add_argument('--weight-decay', type=float, default=0.0)
+   324:     parser.add_argument('--dropout', type=float, default=0.5)
+   325:     parser.add_argument('--num-folds', type=int, default=10)
+   326:     parser.add_argument('--seed', type=int, default=42)
+   327:     parser.add_argument('--output-dir', type=str, default='.')
+   328:     args = parser.parse_args()
+   329:
+   330:     # Reproducibility
+   331:     torch.manual_seed(args.seed)
+   332:     np.random.seed(args.seed)
+   333:     random.seed(args.seed)
+   334:     torch.cuda.manual_seed_all(args.seed)
+   335:     torch.backends.cudnn.deterministic = True
    336: 
-   337:     # Load data
-   338:     dataset = load_dataset(args.dataset, args.data_root)
-   339:     print(f"Dataset: {args.dataset}, Graphs: {len(dataset)}, "
-   340:           f"Features: {dataset.num_node_features}, Classes: {dataset.num_classes}",
-   341:           flush=True)
-   342: 
-   343:     # 10-fold stratified cross-validation
-   344:     labels = np.array([d.y.item() for d in dataset])
-   345:     skf = StratifiedKFold(n_splits=args.num_folds, shuffle=True,
-   346:                           random_state=args.seed)
-   347: 
-   348:     fold_accs = []
-   349:     fold_f1s = []
-   350: 
-   351:     for fold_idx, (train_idx, test_idx) in enumerate(skf.split(labels, labels)):
-   352:         print(f"\n--- Fold {fold_idx + 1}/{args.num_folds} ---", flush=True)
-   353:         train_idx = np.array(train_idx)
-   354:         test_idx = np.array(test_idx)
-   355:         best_acc, best_f1 = run_fold(dataset, train_idx, test_idx, args, device)
-   356:         fold_accs.append(best_acc)
-   357:         fold_f1s.append(best_f1)
-   358:         print(f"Fold {fold_idx + 1}: acc={best_acc:.2f} f1={best_f1:.2f}", flush=True)
-   359: 
-   360:     mean_acc = np.mean(fold_accs)
-   361:     std_acc = np.std(fold_accs)
-   362:     mean_f1 = np.mean(fold_f1s)
-   363:     std_f1 = np.std(fold_f1s)
-   364: 
-   365:     print(f"\n10-Fold Results: acc={mean_acc:.2f}+/-{std_acc:.2f} "
-   366:           f"f1={mean_f1:.2f}+/-{std_f1:.2f}", flush=True)
-   367:     print(f"TEST_METRICS: test_acc={mean_acc:.2f} macro_f1={mean_f1:.2f}", flush=True)
-   368: 
-   369: 
-   370: if __name__ == '__main__':
-   371:     main()
+   337:     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+   338:
+   339:     # Load data
+   340:     dataset = load_dataset(args.dataset, args.data_root)
+   341:     print(f"Dataset: {args.dataset}, Graphs: {len(dataset)}, "
+   342:           f"Features: {dataset.num_node_features}, Classes: {dataset.num_classes}",
+   343:           flush=True)
+   344:
+   345:     # 10-fold stratified cross-validation
+   346:     labels = np.array([d.y.item() for d in dataset])
+   347:     skf = StratifiedKFold(n_splits=args.num_folds, shuffle=True,
+   348:                           random_state=args.seed)
+   349:
+   350:     fold_accs = []
+   351:     fold_f1s = []
+   352:
+   353:     for fold_idx, (train_idx, test_idx) in enumerate(skf.split(labels, labels)):
+   354:         print(f"\n--- Fold {fold_idx + 1}/{args.num_folds} ---", flush=True)
+   355:         train_idx = np.array(train_idx)
+   356:         test_idx = np.array(test_idx)
+   357:         best_acc, best_f1 = run_fold(dataset, train_idx, test_idx, args, device)
+   358:         fold_accs.append(best_acc)
+   359:         fold_f1s.append(best_f1)
+   360:         print(f"Fold {fold_idx + 1}: acc={best_acc:.2f} f1={best_f1:.2f}", flush=True)
+   361:
+   362:     mean_acc = np.mean(fold_accs)
+   363:     std_acc = np.std(fold_accs)
+   364:     mean_f1 = np.mean(fold_f1s)
+   365:     std_f1 = np.std(fold_f1s)
+   366:
+   367:     print(f"\n10-Fold Results: acc={mean_acc:.2f}+/-{std_acc:.2f} "
+   368:           f"f1={mean_f1:.2f}+/-{std_f1:.2f}", flush=True)
+   369:     print(f"TEST_METRICS: test_acc={mean_acc:.2f} macro_f1={mean_f1:.2f}", flush=True)
+   370:
+   371:
+   372: if __name__ == '__main__':
+   373:     main()
 ```
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

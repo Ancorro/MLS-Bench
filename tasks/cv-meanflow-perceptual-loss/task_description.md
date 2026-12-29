@@ -4,7 +4,7 @@
 
 Design an auxiliary training loss for CIFAR-10 flow matching that improves
 sample FID under a fixed DiT backbone, MeanFlow training objective, and
-ten-step Euler sampler.
+five-step Euler sampler.
 
 ## Background
 
@@ -45,10 +45,10 @@ loss = loss_mse
 The fixed code already exposes helpers you may use to build perceptual /
 auxiliary losses on `x_denoised`:
 
-- `lpips_fn(x_denoised, x_target)` — LPIPS perceptual loss.
-- `compute_gradient_loss(x_denoised, x_target)` — Sobel-style gradient-domain
+- `lpips_fn(x_denoised, x)` — LPIPS perceptual loss.
+- `compute_gradient_loss(x_denoised, x)` — Sobel-style gradient-domain
   loss.
-- `compute_multiscale_loss(x_denoised, x_target)` — multi-resolution loss.
+- `compute_multiscale_loss(x_denoised, x)` — multi-resolution loss.
 
 **Stability constraint:** apply auxiliary losses only when `t > 0.1`. At very
 small `t` the implied `x_denoised` becomes ill-conditioned and auxiliary
@@ -77,7 +77,7 @@ gradients dominate the velocity target.
 ## Evaluation
 
 Evaluation trains on CIFAR-10 at the configured scales / budgets and samples
-with the fixed ten-step Euler sampler. Scoring uses FID per scale; lower is
+with the fixed five-step Euler sampler. Scoring uses FID per scale; lower is
 better.
 
 A useful method should improve visual sample quality without destabilizing the

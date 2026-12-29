@@ -16,7 +16,7 @@ Implement a stronger backdoor defense in `pytorch-vision/bench/backdoor/custom_b
 5. Remove the top `1.5 * epsilon` fraction of highest-scoring samples (over-estimate of the poison count, as recommended by Tran et al., 2018, Sec. 4.1) and retrain on the filtered set for 100 epochs.
 6. Evaluate clean accuracy and attack success rate on triggered test inputs on the *retrained* model.
 
-The objective is to reduce backdoor ASR on the retrained model without sacrificing too much clean accuracy. The primary objective `defense_score = 0.5 * clean_acc + 0.5 * (1 - asr)` follows the BackdoorBench convention (https://github.com/SCLBD/BackdoorBench, NeurIPS 2022 D&B Track): filter-stage `poison_recall` is reported as a diagnostic but is **not** directly part of `defense_score`. A defense that under-ranks poison but still triggers the model to forget the backdoor during retrain can still succeed.
+The objective is to reduce backdoor ASR on the retrained model without sacrificing too much clean accuracy. The primary objective `defense_score = 0.5 * clean_acc + 0.5 * (1 - asr)` follows the BackdoorBench convention (https://github.com/SCLBD/BackdoorBench, NeurIPS 2022 D&B Track): filter-stage `poison_recall` contributes separately to the ranking, outside `defense_score`. A defense that under-ranks poison but still triggers the model to forget the backdoor during retrain can still succeed.
 
 ### Task-Design Notes
 - **CIFAR-100 Blend uses 1% poison fraction**, not 5%, because at 5% the target class becomes 83% poisoned (2500 poisoned + 500 clean), which is a degenerate regime for per-class SVD/clustering defenses where the class mean is dominated by poison and centering makes the *clean* examples the outliers. Tran et al. (2018) assume poison rate within a class is well below 50%; with `poison_fraction = 0.01`, the CIFAR-100 target class is ~33% poisoned, matching the paper's setting.
@@ -38,7 +38,7 @@ class BackdoorDefense:
 - `labels`: training labels after poisoning.
 - `poison_fraction`: approximate fraction of poisoned points in the training data.
 - `logits`: model logits of shape `(N, C)`.
-- Return value from `score_samples`: 1-D suspicion scores; higher means more suspicious.
+- Return value from `score_samples`: a 1-D array with one non-NaN suspicion score per training example; higher means more suspicious.
 
 The model architecture, poison injection process, filtering budget, and retraining schedule are fixed.
 
@@ -54,10 +54,10 @@ All models train for 100 epochs with SGD (`lr = 0.1`, `momentum = 0.9`, `weight_
 Reported metrics:
 - `clean_acc`: clean test accuracy after defense.
 - `asr`: attack success rate on trigger-patched test data (lower is better).
-- `poison_recall`: fraction of true poisoned points removed by the defense (diagnostic).
+- `poison_recall`: fraction of true poisoned points removed by the defense.
 - `defense_score`: aggregate score used for ranking, higher is better.
 
-Primary objective: maximize `defense_score`.
+Each setting weights the normalized scores for `defense_score`, `clean_acc`, `asr` (lower is better) and `poison_recall` by 3, 1, 1 and 0.5 respectively. The task score is their geometric mean across settings.
 
 ## Baselines
 The baselines below run inside the same harness via edit ops:

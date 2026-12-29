@@ -191,8 +191,7 @@ def pipeline(args):
                 t += 1
                 cum_done = done if cum_done is None else np.logical_or(cum_done, done)
                 ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-                print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}, '
-                      f'logp: {logp[idx, torch.arange(args.num_envs)]}')
+                print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}')
 
             episode_rewards.append(ep_reward)
 

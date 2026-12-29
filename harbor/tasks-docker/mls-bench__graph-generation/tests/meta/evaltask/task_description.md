@@ -63,7 +63,9 @@ Fixed pipeline (shared by all baselines and the agent):
 - 500 epochs, batch size 32, single GPU. (This is reduced from the 3000 epochs
   used in some published setups so that all methods fit the per-task compute
   budget; the same schedule is used for every method.)
-- Multiple seeds for statistical reliability.
+- One configured seed (42). The total parameter limit per dataset is 1.05
+  times the largest configured baseline, including parameters added during
+  training or sampling. Place valid nodes first in each padded matrix.
 
 Metrics (all lower is better):
 - `mmd_degree`: MMD of degree distributions.

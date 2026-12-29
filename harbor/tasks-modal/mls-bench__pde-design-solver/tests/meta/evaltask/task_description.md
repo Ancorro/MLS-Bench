@@ -39,7 +39,7 @@ CONFIG_OVERRIDES = {'n_hidden': 256, 'slice_num': 32}
 Allowed keys are restricted to `n_hidden` and `slice_num`. The shell scripts read these from your file at runtime and pass them through as `--n_hidden` and `--slice_num`.
 
 ## Fixed Pipeline
-Dataset loaders, OneCycleLR training schedule (200 epochs), loss function, metric computation, and the parameter budget check are all fixed. Only the `Model` class and the two `CONFIG_OVERRIDES` knobs are editable.
+Dataset loaders, OneCycleLR training schedule (200 epochs), loss function, metric computation, and the parameter budget check are all fixed. You may edit the model implementation and the two `CONFIG_OVERRIDES` settings in `models/Custom.py`, plus `layers/Basic.py`, `layers/Embedding.py`, and `layers/Physics_Attention.py`.
 
 ## Evaluation
 Trained for 200 epochs (OneCycleLR) on three benchmarks. Metrics (multiple, all reported):

@@ -618,11 +618,11 @@ stay unchanged.
    480:     response = text.replace("*", "")
    481:     patterns = (
    482:         r"The correct answer is \(([A-D])\)",
-   483:         r"The correct answer is ([A-D])",
+   483:         r"The correct answer is ([A-D])\b",
    484:         r"answer is \(([A-D])\)",
-   485:         r"answer is ([A-D])",
+   485:         r"answer is ([A-D])\b",
    486:         r"\(([A-D])\)",
-   487:         r"\b([A-D])\b",
+   487:         r"(?m)^\s*([A-D])[.)]?\s*$",
    488:     )
    489:     for pattern in patterns:
    490:         match = re.search(pattern, response, re.IGNORECASE)

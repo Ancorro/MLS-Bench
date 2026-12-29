@@ -56,8 +56,9 @@ One editable region in `custom_pretrain.py`:
 - `cross_layer_share(...)` remains available as an auxiliary structural
   hook inside the same block.
 - The evaluator enforces the top-level boundary of this region with an AST
-  validator: only the allowed helper functions plus `CausalSelfAttention`
-  may appear in the editable span. That keeps edits inside the attention
+  validator. The four definitions listed above are required. Optional
+  top-level helpers are expand_kv_to_q_heads, MLARMSNorm, rotate_half,
+  build_rotary_cache and apply_rotary_pos_emb_interleave. That keeps edits inside the attention
   block, even though the internal contents of `CausalSelfAttention` remain
   flexible.
 - The evaluator measures the KV footprint from the tensors passed to
@@ -82,7 +83,7 @@ One editable region in `custom_pretrain.py`:
 
 Evaluation follows the same setup as other `llm-pretrain-*` tasks: primary
 evaluation at 345M scale (24L/16H/1024D) with downstream lm-eval. The KV
-footprint and throughput diagnostics specific to this task are measured
+footprint and structural diagnostics specific to this task are measured
 from the 345M checkpoint.
 
 - Primary metric: validation loss at 345M (cross-entropy, lower is better)
@@ -95,16 +96,15 @@ from the 345M checkpoint.
     held-out corpora at the 345M final checkpoint; reported, not scored)
   - `arc_easy`, `hellaswag` (0-shot downstream accuracy via lm-eval, from
     the 345M checkpoint)
-- Visible benchmark regimes:
+- Benchmark regimes:
   - `gpt-345m`: 345M pretraining on ClimbMix with KV structural metrics +
     held-out eval
-  - `lm-eval-345m`: 0-shot downstream evaluation (ARC-Easy, HellaSwag,
+  - `lm-eval-345m`: held-out 0-shot downstream evaluation (ARC-Easy, HellaSwag,
     PIQA, Winogrande)
 - Training data: ClimbMix tokenized training split (~58GB)
 - Held-out eval data: WikiText-2, WikiText-103, LAMBADA (packaged `eval`
   dependency)
-- Training schedule: 345M uses Chinchilla-optimal ~7.1B tokens (13535
-  steps, 2-GPU DDP, LR=3e-4, same as `llm-pretrain-attention`)
+- Training schedule: 345M uses Chinchilla-optimal ~7.1B tokens (steps 0 through 13,535 inclusive, 13,536 updates on 2 GPUs at a learning rate of 3e-4)
 
 ## Baselines
 

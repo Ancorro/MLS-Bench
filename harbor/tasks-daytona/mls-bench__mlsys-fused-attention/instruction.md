@@ -59,7 +59,7 @@ def custom_attention_forward(q, k, v, causal=True, sm_scale=None):
 ```
 
 Correctness constraint: max absolute difference from reference (PyTorch
-SDPA) must be `< 1e-2`.
+SDPA) must be `<= 1e-2`.
 
 The kernel must be your own: `custom_attention_forward` may not call the
 reference (`F.scaled_dot_product_attention` or any of its backend ops) or
@@ -148,7 +148,7 @@ stay unchanged.
     23: # Shapes: (batch, nheads, seqlen, headdim), FP16/BF16, contiguous.
     24: # You may import additional modules, define helper kernels, and tune
     25: # block sizes. The only requirement is that custom_attention_forward
-    26: # returns correct output matching the reference (max abs diff < 1e-2).
+    26: # returns correct output matching the reference (max abs diff <= 1e-2).
     27: # ================================================================
     28: 
     29: @triton.jit

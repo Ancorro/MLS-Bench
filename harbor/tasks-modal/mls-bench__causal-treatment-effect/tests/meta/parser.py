@@ -40,7 +40,7 @@ import dgp  # noqa: E402  (from holdout/causal-treatment-effect/)
 
 
 _PRED_RE = re.compile(
-    r"CATE_PRED\s+dataset=(\S+)\s+seed=(\S+)\s+rep=(\d+)\s+data_seed=(\d+)\s+"
+    r"CATE_PRED\s+dataset=(\S+)\s+seed=(\d+)\s+rep=(\d+)\s+data_seed=(\d+)\s+"
     r"n=(\d+)\s+tau_hat=(\S+)"
 )
 
@@ -50,8 +50,9 @@ class Parser(OutputParser):
 
     def parse(self, cmd_label: str, raw_output: str) -> ParseResult:
         per_rep = []  # (rep, pehe, ate_err)
+        base_seed = None
         for m in _PRED_RE.finditer(raw_output):
-            dataset, _seed, rep_s, data_seed_s, n_s, payload = m.groups()
+            dataset, seed_s, rep_s, data_seed_s, n_s, payload = m.groups()
             # The agent only ever sees an opaque token for the dataset; map
             # the real test-command label to that token to match the line.
             if dataset != dgp.opaque_label(cmd_label):
@@ -59,6 +60,10 @@ class Parser(OutputParser):
             dataset = cmd_label  # use the real dataset for host-side scoring
             rep = int(rep_s)
             data_seed = int(data_seed_s)
+            if base_seed is None:
+                base_seed = int(seed_s)
+            if int(seed_s) != base_seed or data_seed != base_seed + 1000 * rep:
+                continue
             n = int(n_s)
             try:
                 tau_hat = np.frombuffer(
@@ -66,7 +71,7 @@ class Parser(OutputParser):
                 )
             except Exception:  # malformed payload -> skip rep
                 continue
-            if tau_hat.shape[0] != n:
+            if tau_hat.shape[0] != n or not np.isfinite(tau_hat).all():
                 continue
             tau, ate = dgp.truth(dataset, data_seed)
             if tau_hat.shape[0] != tau.shape[0]:
@@ -75,9 +80,8 @@ class Parser(OutputParser):
             ate_err = float(dgp.compute_ate_error(ate, tau_hat))
             per_rep.append((rep, pehe, ate_err))
 
-        if not per_rep:
-            # No scorable predictions — surface a tail of the raw output to help
-            # the agent debug (no ground truth is ever included here).
+        # All three scripts request ten repetitions. Never average a subset.
+        if sorted(rep for rep, _, _ in per_rep) != list(range(10)):
             return ParseResult(feedback=raw_output[-3000:], metrics={})
 
         per_rep.sort()

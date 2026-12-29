@@ -29,14 +29,14 @@ class Model(nn.Module):
 
 ## Datasets and Fixed Protocol
 Three M4 seasonal patterns. Per Time-Series-Library defaults:
-- **Monthly** — `seq_len=104`, `pred_len=18`, `frequency_map=12`.
-- **Quarterly** — `seq_len=52`, `pred_len=8`, `frequency_map=4`.
-- **Yearly** — `seq_len=42`, `pred_len=6`, `frequency_map=1`.
+- **Monthly** — `seq_len=36`, `pred_len=18`, `frequency_map=12`.
+- **Quarterly** — `seq_len=16`, `pred_len=8`, `frequency_map=4`.
+- **Yearly** — `seq_len=12`, `pred_len=6`, `frequency_map=1`.
 
 All settings: `features=M`, `enc_in=1`, `loss=SMAPE`. Train/test splits are the official M4 splits.
 
 ## Metrics
-SMAPE (primary) and MAPE — lower is better. Computed by the Time-Series-Library M4 evaluator on the official test horizon.
+SMAPE and MAPE (equal weight after normalization) — lower is better. Computed by the Time-Series-Library M4 evaluator on the official test horizon.
 
 ## Reference Implementations (read-only)
 Four reference models from `models/`:

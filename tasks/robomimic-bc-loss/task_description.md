@@ -20,12 +20,12 @@ Interface:
 - **Output**: scalar loss tensor
 - The default implementation is negative log-likelihood: `-dist.log_prob(target_actions).mean()`
 
-You may add parameters to `__init__`, define helper methods, and use any PyTorch operations. The `dist` object supports `.log_prob()`, `.sample()`, `.component_distribution`, and `.mixture_distribution`.
+The runner constructs `CustomBCLoss(action_dim=7)` lazily. Any extra constructor arguments need defaults. The policy optimizer does not update parameters created on the loss module. You may define helper methods and use PyTorch operations. The `dist` object supports `.log_prob()`, `.sample()`, `.component_distribution`, and `.mixture_distribution`.
 
 ## Evaluation
 - **Metric**: `success_rate` — rollout success rate on the task (higher is better)
-- **Tasks**: Lift (pick up cube), Can (pick-and-place can), Square (nut assembly)
+- **Tasks**: Tool Hang (hang a tool on a frame), Can (pick-and-place can), Square (nut assembly)
 - **Dataset**: 200 proficient human demonstrations per task, low-dimensional observations
 - **Policy**: GMM with 5 modes, 2-layer MLP backbone (1024, 1024) with ReLU, tanh-squashed means
 - **Training**: 2000 epochs, Adam optimizer (lr = 1e-4), batch size 100
-- **Rollout evaluation**: 50 episodes per task, horizon 400 steps, every 50 epochs
+- **Rollout evaluation**: 50 episodes per task, every 50 epochs. The horizon is 700 steps for Tool Hang and 400 for Can and Square

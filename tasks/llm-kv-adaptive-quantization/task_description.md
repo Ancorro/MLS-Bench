@@ -63,7 +63,7 @@ information. Returning a bare tensor (or a `None` layout) charges every
 element at FP16. Scale/zero-point metadata is not charged. Bits are counted
 on the returned tensor in its own coordinates, the values attention reads: a
 transform-domain quantizer (for example a rotation) whose inverse-transformed
-values are not `2**bits` distinct values per group must declare more bits,
+values exceed `2**bits` distinct values per group must declare more bits,
 and a 32-element group of arbitrary values needs 5.
 
 ## What You Cannot Modify
@@ -155,7 +155,7 @@ The leaderboard uses the standard mature MLS-Bench text-task pattern:
   efficiency weight `4`, multiplied by a quality gate: below 90% of the
   worst current baseline's quality on that workload the score is scaled by
   `exp(-s * (target - quality))`, with `s` set so that quality 0 gives
-  `x0.01`, so compression cannot score when output quality collapses
+  `x0.01`, so zero quality leaves only 1% of the weighted score
 - the task score is the geometric mean across the LongBench-E workloads,
   NIAH, and GSM8K
 

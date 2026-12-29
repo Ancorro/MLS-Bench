@@ -63,19 +63,60 @@ def count_params(module_path):
         replay_buffer=None,
         device="cpu",
     )
+    # Visit registered parameters first. A standalone view (even one at a
+    # nonzero offset) must neither hide a whole matrix nor add a second charge.
+    attrs = [getattr(algo, name, None) for name in dir(algo)]
+    modules = [value for value in attrs if isinstance(value, torch.nn.Module)]
+    if isinstance(algo, torch.nn.Module):
+        modules.append(algo)
+    params = {id(p): p for module in modules for p in module.parameters()}
+    params.update((id(p), p) for p in attrs if isinstance(p, torch.nn.Parameter))
+    tensors = [t for t in attrs if isinstance(t, torch.Tensor) and t.requires_grad]
+    # A reshape can make _base point to an unexposed flat tensor. Count
+    # the union of the actual storage locations, regardless of visit order.
+    by_storage = {}
+    for tensor in [*params.values(), *tensors]:
+        if tensor.numel():
+            key = (tensor.device, tensor.untyped_storage().data_ptr(), tensor.element_size())
+            by_storage.setdefault(key, {})[id(tensor)] = tensor
+
     total = 0
-    seen = set()
-    for attr_name in dir(algo):
-        attr = getattr(algo, attr_name, None)
-        if isinstance(attr, torch.nn.Module):
-            for p in attr.parameters():
-                if p.data_ptr() not in seen:
-                    seen.add(p.data_ptr())
-                    total += p.numel()
-        elif isinstance(attr, torch.Tensor) and attr.requires_grad:
-            if attr.data_ptr() not in seen:
-                seen.add(attr.data_ptr())
-                total += attr.numel()
+    for views in by_storage.values():
+        # Merge contiguous ranges without allocating a mask. This covers
+        # most parameters, including tied weights and disjoint flat slices.
+        ranges = []
+        strided = []
+        for tensor in views.values():
+            start = tensor.storage_offset()
+            if tensor.is_contiguous():
+                ranges.append((start, start + tensor.numel()))
+            else:
+                strided.append(tensor)
+        merged = []
+        for start, end in sorted(ranges):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        total += sum(end - start for start, end in merged)
+        # Strided views can overlap partially or interleave. Ignore those
+        # already covered, then mark only the elements of the remaining views.
+        pending = []
+        for tensor in strided:
+            start = tensor.storage_offset()
+            end = start + 1 + sum((n - 1) * s for n, s in zip(tensor.shape, tensor.stride()))
+            if not any(lo <= start and end <= hi for lo, hi in merged):
+                pending.append((start, end, tensor))
+        if pending:
+            lo = min(start for start, _, _ in pending)
+            hi = max(end for _, end, _ in pending)
+            used = torch.zeros(hi - lo, dtype=torch.bool, device="cpu")
+            for start, _, tensor in pending:
+                used.as_strided(tensor.shape, tensor.stride(), start - lo).fill_(True)
+            for start, end in merged:
+                if start < hi and end > lo:
+                    used[max(start, lo) - lo:min(end, hi) - lo] = False
+            total += int(used.count_nonzero())
     return total
 
 
@@ -121,8 +162,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
         os.unlink(tmp_path)
 
 if not baseline_params:
-    print("WARNING: no baselines could be evaluated, skipping budget check")
-    sys.exit(0)
+    sys.exit("Cannot establish the parameter budget: no baseline could be evaluated.")
 
 max_baseline = max(baseline_params.values())
 max_name = max(baseline_params, key=baseline_params.get)

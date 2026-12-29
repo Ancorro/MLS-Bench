@@ -61,7 +61,7 @@ scalar tensor.
   | `sh0`       | `[N, 1, 3]` | DC spherical-harmonic coefficients |
   | `shN`       | `[N, K, 3]` | higher-order SH, K depends on degree |
 
-- `step` — current training iteration (`0` to `max_steps - 1`).
+- `step` — current training iteration (`1` to `max_steps`).
 - `scene_scale` — approximate scene radius for distance normalization.
 
 ### Output
@@ -129,7 +129,7 @@ stay unchanged.
      1: """Custom regularizer for 3D Gaussian Splatting training.
      2: 
      3: Your `compute_regularizer` is added directly to the photometric loss
-     4: (0.8 * L1 + 0.2 * SSIM) every training step. The goal is to design a
+     4: (0.8 * L1 + 0.2 * (1 - SSIM)) every training step. The goal is to design a
      5: regularization term, computed only from the Gaussian parameters (no
      6: ground-truth depth or normals), that improves novel-view reconstruction
      7: quality on MipNeRF360 scenes — higher PSNR / SSIM, lower LPIPS.
@@ -140,7 +140,7 @@ stay unchanged.
     12: 
     13: Where:
     14:     splats        torch.nn.ParameterDict, keys below (first dim = N Gaussians)
-    15:     step          int, current iteration (0 .. max_steps-1)
+    15:     step          int, current iteration (1 .. max_steps)
     16:     scene_scale   float, approx scene radius for distance normalization
     17: 
     18: splats keys (tensor shapes):

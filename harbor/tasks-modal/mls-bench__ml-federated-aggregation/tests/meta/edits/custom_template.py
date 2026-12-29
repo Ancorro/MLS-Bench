@@ -242,7 +242,8 @@ def prepare_data(args):
 
     elif args.dataset == "shakespeare":
         text = load_shakespeare(args.data_dir)
-        client_texts = shakespeare_partition(text, args.num_clients, args.seed)
+        split_pt = int(len(text) * 0.9)
+        client_texts = shakespeare_partition(text[:split_pt], args.num_clients, args.seed)
         # Create per-client datasets
         full_ds = ShakespeareCharDataset(text)
         vocab_size = full_ds.vocab_size
@@ -253,7 +254,6 @@ def prepare_data(args):
         while len(client_datasets) < args.num_clients:
             client_datasets.append(client_datasets[-1])
         # Test set: last 10% of full text
-        split_pt = int(len(text) * 0.9)
         test_ds = ShakespeareCharDataset(text[split_pt:], char2idx=char2idx)
         model_fn = lambda: CharLSTM(vocab_size=vocab_size)
         loss_fn = nn.CrossEntropyLoss()
@@ -453,8 +453,12 @@ def run_fl_simulation(args):
         round_start = time.time()
 
         # Client selection
-        selected = strategy.select_clients(
-            len(client_datasets), args.clients_per_round, round_num)
+        import operator
+        selected = [operator.index(i) for i in strategy.select_clients(
+            len(client_datasets), args.clients_per_round, round_num)]
+        if (len(selected) != args.clients_per_round or len(set(selected)) != len(selected)
+                or any(i < 0 or i >= len(client_datasets) for i in selected)):
+            raise ValueError("Select exactly clients_per_round distinct available clients")
 
         # Local training (simulated sequentially)
         client_updates = []

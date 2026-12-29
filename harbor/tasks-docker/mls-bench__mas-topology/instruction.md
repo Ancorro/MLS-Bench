@@ -13,7 +13,7 @@ MacNet (Qian et al., "Scaling Large-Language-Model-based Multi-Agent Collaborati
 
 Reference topology families (the typical baselines):
 - **Chain** (`0→1→2→…→N-1`) — deep iterative refinement, no diversity.
-- **Star** — all source agents feed a single hub — broad parallel exploration, no depth.
+- **Star** — node 0 sends its solution to every other agent in parallel.
 - **Layered (MLP-like)** — partition nodes into layers, fully connect adjacent layers — balances breadth and depth.
 
 ## What you can modify
@@ -33,7 +33,7 @@ def generate_topology(node_num: int) -> list[tuple[int, int]]:
 
 ## Reference baselines
 - `chain` — `0→1→…→N-1`.
-- `star` — all nodes feed into one hub.
+- `star` — node 0 broadcasts to all other nodes.
 - `layered` — MLP-like layered DAG.
 
 ## Fixed Pipeline
@@ -98,7 +98,7 @@ Other files you may **read** for context (do not modify):
     23:     Constraints:
     24:     - Must form a valid DAG (no cycles)
     25:     - All nodes 0..node_num-1 should be reachable from at least one path
-    26:     - Edges must go from lower-indexed to higher-indexed nodes
+    26:     - Lower-to-higher node indices are recommended
     27: 
     28:     Args:
     29:         node_num: Number of agent nodes (e.g., 4, 8, 16)

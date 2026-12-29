@@ -39,7 +39,7 @@ Reference baselines spanning the design space:
 
 ## Evaluation
 Trained and evaluated on Gymnasium MuJoCo continuous-control
-environments including HalfCheetah-v4, Hopper-v4 and Walker2d-v4 within
+environments including HalfCheetah-v4 and Reacher-v4 within
 a fixed interaction budget. Metric: mean episodic return over evaluation
 episodes (higher is better). Strong methods should transfer across
 environments with different dynamics and action effects.

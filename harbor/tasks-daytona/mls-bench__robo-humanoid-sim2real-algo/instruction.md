@@ -84,7 +84,7 @@ The training command ranges are fixed (read-only) at the official XBot recipe: `
 
 **5. PPO hyperparameters: `humanoid_config_custom.py`**
 
-PPO algorithm hyperparameters (`learning_rate`, `entropy_coef`, `num_learning_epochs`, `gamma`, `lam`, `num_mini_batches`) are editable per baseline so different algorithm variants (e.g. adaptive-KL, layernorm) can use their own training recipe without editing the algorithm code. Architecture and infrastructure constants (`num_envs`, `max_iterations`, `num_steps_per_env`, network sizes) remain fixed for fair comparison.
+PPO algorithm hyperparameters (`learning_rate`, `entropy_coef`, `num_learning_epochs`, `gamma`, `lam`, `num_mini_batches`) are editable per baseline so different algorithm variants (e.g. adaptive-KL, layernorm) can use their own training recipe without editing the algorithm code. The configuration fixes `num_envs`, `max_iterations`, `num_steps_per_env` and the supplied network dimensions. Custom actor and critic designs must respect the parameter budget.
 
 **Fixed components**:
 - Environment and reward functions
@@ -710,7 +710,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

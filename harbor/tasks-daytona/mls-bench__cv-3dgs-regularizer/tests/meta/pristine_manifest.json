@@ -19,7 +19,7 @@
   "gsplat/MANIFEST.in": "b5f3970851e2e5d19e00683307f7d9c40098a4ce413d187f6debf771aba6681c",
   "gsplat/README.md": "f07c87ee295e20b0ac953667660e6ff60a19e8e7925ed32ca18e28266f2e1927",
   "gsplat/assets/test_garden.npz": "42c57b63008be60122aba506dc8458cc59b0a8655b38dd78e7cfb720da3b132a",
-  "gsplat/custom_regularizer.py": "5384ad4a3f40ed4cef0315b2922785c22ef674670255bcb70413f6783eaea543",
+  "gsplat/custom_regularizer.py": "9871d8bd83432b529870aa62e3db8eba31d327b2632171880f908eb3db84c31c",
   "gsplat/docs/3dgut.md": "4ef7564f68a60dcbb344f01e17140f3de0abea37068cadb92457054b37e1843d",
   "gsplat/docs/DEV.md": "ebd93a521fa96fa0a52625e78f308af7a2beb3040741ffd10cd2413750f0e421",
   "gsplat/docs/INSTALL_WIN.md": "9a12a8e31f3402e8fb64863bb8f9ef68d00a666c9f5f5eb3524ef76b24e8f45c",

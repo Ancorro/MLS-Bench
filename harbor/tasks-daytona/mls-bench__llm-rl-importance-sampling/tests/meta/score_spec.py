@@ -1,8 +1,8 @@
 """Score spec for llm-rl-importance-sampling.
 
 Primary metric = arithmetic mean of three math-reasoning benchmark accuracies
-(GSM8K, MATH-500, AIME 2024) after 100 steps of RL fine-tuning on Qwen2.5-0.5B
-with simpleRL-Zoo simplelr_qwen_level3to5 training data.
+(GSM8K, MATH-500, AMC 23) after 100 steps of RL fine-tuning on Qwen2.5-0.5B
+with simpleRL-Zoo MATH and the DeepMath 5K subset.
 
 Normalization uses dynamic leaderboard anchors: the worst baseline is the
 0-point floor and the best baseline is the 50-point anchor.

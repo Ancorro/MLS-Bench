@@ -41,19 +41,19 @@ class DemaskDecoder:
         # Returns (x_output [1, prompt_len + gen_length], used_steps)
 ```
 
-`get_num_transfer_tokens(mask, steps)` is available outside the editable region — it returns the uniform schedule (`mask.sum() // steps` per step). Always return shape `[1, prompt_len + gen_length]`. `used_steps` counts model forward passes (lower = more efficient). The harness measures `avg_steps` itself: `model` is a handle that counts every forward call (each sequence in a batched call counts as one pass), and the counted passes, not the returned `used_steps`, are what gets scored.
+`get_num_transfer_tokens(mask, steps)` is available outside the editable region — it returns a per-row schedule that distributes the remainder one token at a time to the earliest steps. Always return shape `[1, prompt_len + gen_length]`. `used_steps` counts model forward passes (lower = more efficient). The harness measures `avg_steps` itself: `model` is a handle that counts every forward call (each sequence in a batched call counts as one pass), and the counted passes, not the returned `used_steps`, are what gets scored.
 
 ## Reference baseline strategies
 - `confidence_greedy` — LLaDA's `low_confidence` remasking: top-k by max prob.
 - `topk_margin` — Dream's `topk_margin`: top-k by (top1 prob − top2 prob).
-- `klass` — KLASS: KL-adaptive stability + confidence thresholds (KLASS paper, default `kl_threshold=0.01`, `conf_threshold=0.9`, `history_length=2`).
+- `klass` — KLASS: KL-adaptive stability + confidence thresholds (KLASS paper, runner settings `kl_threshold=0.01`, `conf_threshold=0.6` for math and `0.9` otherwise, `history_length=2`).
 
 ## Evaluation
 | Label | Task | Model | gen_len | steps | block_len | Metrics |
 |-------|------|-------|---------|-------|-----------|---------|
 | `llada-math` | MATH-500 | LLaDA-8B-Instruct | 256 | 256 | 64 | accuracy + avg_steps |
 | `llada-humaneval` | HumanEval (164) | LLaDA-8B-Instruct | 256 | 256 | 64 | accuracy + avg_steps |
-| `dream-text` | C4 prefix-continuation (256 samples, 32-tok prefix → 224-tok continuation) | Dream-v0-Instruct-7B | 224 | 256 | 224 | gen_ppl + MAUVE + entropy + rep2 + avg_steps |
+| `dream-text` | C4 prefix-continuation (up to 256 samples after filtering for length, 32-tok prefix → 224-tok continuation) | Dream-v0-Instruct-7B | 224 | 256 | 224 | gen_ppl + MAUVE + entropy + rep2 + avg_steps |
 
 ### Metrics
 | Metric | Direction | Where | Description |

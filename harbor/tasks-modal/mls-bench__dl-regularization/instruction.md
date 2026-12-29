@@ -35,7 +35,7 @@ The training and evaluation pipeline (data, augmentation, model architectures, b
 ## Baselines
 - **dropblock** — Ghiasi et al., arXiv:1810.12890; loss-based DropBlock-inspired co-activation penalty.
 - **confidence_penalty** — Pereyra et al., arXiv:1701.06548; default penalty weight `beta=0.1` (within the `[0.1, 1.0]` range explored in the paper).
-- **orthogonal_reg** — Brock et al., arXiv:1609.07093; soft orthogonality penalty `||W^T W − I||_F^2` on conv weights with default coefficient `1e-4`.
+- **orthogonal_reg** — Brock et al., arXiv:1609.07093; soft orthogonality penalty `||W W^T − I||_F^2` on conv weights with default coefficient `1e-4`.
 
 The regularizer must remain differentiable, computationally reasonable, and must not alter the dataset, architecture, base loss, optimizer, scheduler, or evaluation procedure.
 
@@ -614,16 +614,16 @@ Lines 246–259:
    246: def compute_regularization(model, inputs, outputs, targets, config):
    247:     """Orthogonal regularization on convolutional weights.
    248: 
-   249:     Penalizes deviation from orthogonality: ||W^T W - I||_F^2 for each
+   249:     Penalizes deviation from orthogonality: ||W W^T - I||_F^2 for each
    250:     4D conv weight reshaped to [out_channels, in*k*k]. Coefficient=1e-4.
    251:     """
    252:     reg = torch.tensor(0.0, device=outputs.device)
-   253:     for name, p in model.named_parameters():
-   254:         if 'conv' in name and 'weight' in name and p.dim() == 4:
-   255:             W = p.view(p.size(0), -1)  # [out, in*k*k]
-   256:             WtW = W @ W.t()
+   253:     for module in model.modules():
+   254:         if isinstance(module, nn.Conv2d):
+   255:             W = module.weight.flatten(1)  # [out, in*k*k]
+   256:             WWt = W @ W.t()
    257:             I = torch.eye(W.size(0), device=W.device)
-   258:             reg = reg + ((WtW - I) ** 2).sum()
+   258:             reg = reg + ((WWt - I) ** 2).sum()
    259:     return 1e-4 * reg
    260: # -- EDITABLE REGION END (lines 246-273) --------------------------------------
    261: 

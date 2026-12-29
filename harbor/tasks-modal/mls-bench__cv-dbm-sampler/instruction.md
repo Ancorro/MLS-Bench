@@ -8,7 +8,7 @@ Design a sampling algorithm for Diffusion Bridge Models (DBMs) that improves
 conditional generation quality on image-to-image translation tasks under a
 strict per-sample budget on the number of denoiser calls.
 
-Implement the algorithm inside the `sample_custom_bridge` function in
+Implement the algorithm inside the `sample_dbim` function in
 `dbim-codebase/ddbm/karras_diffusion.py`. The evaluation pipeline calls this function to
 generate target images from source conditions.
 

@@ -26,7 +26,7 @@ Implement the `ProteinEncoder` class and any helper modules in `custom_protein_e
    - Returns: `node_emb` (N, out_dim) per-node embeddings, `graph_emb` (B, out_dim) per-graph embeddings
 
 ## Fixed Pipeline
-The training and evaluation pipeline (data, downstream heads, optimizer, schedule, and metrics) is fixed by the harness and not editable. The contribution is the encoder architecture only.
+The training and evaluation pipeline (data, downstream heads, optimizer, schedule, and metrics) is fixed by the harness and not editable. You may edit the encoder architecture and set `learning_rate` and `epochs` in `CONFIG_OVERRIDES`. Each setting weights its normalized prediction metric and test loss equally. Lower test loss is better.
 
 ## Editable Region
 The section between `EDITABLE SECTION START` and `EDITABLE SECTION END` markers in `custom_protein_encoder.py` is editable. You may define any helper classes, layers, or functions within this region. The region must contain a `ProteinEncoder` class with the interface described above.
@@ -566,7 +566,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

@@ -4,4 +4,4 @@
 cd /workspace
 python "/tests/eval/_inputgen/apply.py" "ml-symbolic-regression" /workspace
 cd /workspace/gplearn
-SR_TASK=3ea1edc2332c python custom_sr.py --seed ${SEED:-42} --pop-size 500 --generations 50 --max-depth 6
+SR_TASK=3ea1edc2332c python /workspace/gplearn/custom_sr.py --seed ${SEED:-42} --pop-size 500 --generations 50 --max-depth 6

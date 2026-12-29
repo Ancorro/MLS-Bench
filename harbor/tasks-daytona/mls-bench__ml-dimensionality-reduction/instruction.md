@@ -157,203 +157,211 @@ stay unchanged.
     94: 
     95:     k = min(n_neighbors, n - 1)
     96: 
-    97:     # Ranks in original space
-    98:     ranks_high = np.zeros_like(D_high, dtype=int)
-    99:     for i in range(n):
-   100:         order = np.argsort(D_high[i])
-   101:         ranks_high[i, order] = np.arange(n)
-   102: 
-   103:     # k-nearest neighbors in low-dimensional space
-   104:     trust_sum = 0.0
-   105:     for i in range(n):
-   106:         nn_low = np.argsort(D_low[i])[1 : k + 1]
-   107:         for j in nn_low:
-   108:             r = ranks_high[i, j]
-   109:             if r > k:
-   110:                 trust_sum += r - k
-   111: 
-   112:     denom = n * k * (2 * n - 3 * k - 1)
-   113:     if denom == 0:
-   114:         return 1.0
-   115:     return 1.0 - (2.0 / denom) * trust_sum
-   116: 
-   117: 
-   118: def _continuity(X_high, X_low, n_neighbors=7):
-   119:     """Compute continuity: are nearest neighbors in the original space
-   120:     also near in the embedding?
+    97:     # Put self first even when distinct samples have identical coordinates.
+    98:     np.fill_diagonal(D_high, -np.inf)
+    99:     np.fill_diagonal(D_low, -np.inf)
+   100:
+   101:     # Ranks in original space
+   102:     ranks_high = np.zeros_like(D_high, dtype=int)
+   103:     for i in range(n):
+   104:         order = np.argsort(D_high[i])
+   105:         ranks_high[i, order] = np.arange(n)
+   106:
+   107:     # k-nearest neighbors in low-dimensional space
+   108:     trust_sum = 0.0
+   109:     for i in range(n):
+   110:         nn_low = np.argsort(D_low[i])[1 : k + 1]
+   111:         for j in nn_low:
+   112:             r = ranks_high[i, j]
+   113:             if r > k:
+   114:                 trust_sum += r - k
+   115:
+   116:     denom = n * k * (2 * n - 3 * k - 1)
+   117:     if denom == 0:
+   118:         return 1.0
+   119:     return 1.0 - (2.0 / denom) * trust_sum
+   120:
    121: 
-   122:     Measures whether the embedding tears apart nearby points.
-   123:     Range: [0, 1], higher is better.
-   124:     """
-   125:     from scipy.spatial.distance import cdist
-   126: 
-   127:     n = X_high.shape[0]
-   128:     D_high = cdist(X_high, X_high, metric="sqeuclidean")
-   129:     D_low = cdist(X_low, X_low, metric="sqeuclidean")
+   122: def _continuity(X_high, X_low, n_neighbors=7):
+   123:     """Compute continuity: are nearest neighbors in the original space
+   124:     also near in the embedding?
+   125:
+   126:     Measures whether the embedding tears apart nearby points.
+   127:     Range: [0, 1], higher is better.
+   128:     """
+   129:     from scipy.spatial.distance import cdist
    130: 
-   131:     k = min(n_neighbors, n - 1)
-   132: 
-   133:     # Ranks in low-dimensional space
-   134:     ranks_low = np.zeros_like(D_low, dtype=int)
-   135:     for i in range(n):
-   136:         order = np.argsort(D_low[i])
-   137:         ranks_low[i, order] = np.arange(n)
-   138: 
-   139:     # k-nearest neighbors in high-dimensional space
-   140:     cont_sum = 0.0
-   141:     for i in range(n):
-   142:         nn_high = np.argsort(D_high[i])[1 : k + 1]
-   143:         for j in nn_high:
-   144:             r = ranks_low[i, j]
-   145:             if r > k:
-   146:                 cont_sum += r - k
-   147: 
-   148:     denom = n * k * (2 * n - 3 * k - 1)
-   149:     if denom == 0:
-   150:         return 1.0
-   151:     return 1.0 - (2.0 / denom) * cont_sum
-   152: 
-   153: 
-   154: def _knn_accuracy(X_reduced, y, n_neighbors=7, n_splits=3, seed=42):
-   155:     """Evaluate kNN classification accuracy in the reduced space.
-   156: 
-   157:     Uses stratified shuffle split to get mean accuracy.
-   158:     """
-   159:     sss = StratifiedShuffleSplit(n_splits=n_splits, test_size=0.2, random_state=seed)
-   160:     accs = []
-   161:     for train_idx, test_idx in sss.split(X_reduced, y):
-   162:         clf = KNeighborsClassifier(n_neighbors=n_neighbors)
-   163:         clf.fit(X_reduced[train_idx], y[train_idx])
-   164:         y_pred = clf.predict(X_reduced[test_idx])
-   165:         accs.append(accuracy_score(y[test_idx], y_pred))
-   166:     return float(np.mean(accs))
-   167: 
-   168: 
-   169: _MAX_SAMPLES = 5000  # subsample for tractability
-   170: 
-   171: _DATASETS = {
-   172:     "mnist": {
-   173:         "loader": lambda: fetch_openml(
-   174:             "mnist_784", version=1,
-   175:             data_home=os.environ.get("SKLEARN_DATA_HOME", None),
-   176:             parser="auto", as_frame=False,
-   177:         ),
-   178:         "preprocess": None,  # already numeric
-   179:     },
-   180:     "fashion_mnist": {
+   131:     n = X_high.shape[0]
+   132:     D_high = cdist(X_high, X_high, metric="sqeuclidean")
+   133:     D_low = cdist(X_low, X_low, metric="sqeuclidean")
+   134:
+   135:     k = min(n_neighbors, n - 1)
+   136:
+   137:     # Put self first even when distinct samples have identical coordinates.
+   138:     np.fill_diagonal(D_high, -np.inf)
+   139:     np.fill_diagonal(D_low, -np.inf)
+   140:
+   141:     # Ranks in low-dimensional space
+   142:     ranks_low = np.zeros_like(D_low, dtype=int)
+   143:     for i in range(n):
+   144:         order = np.argsort(D_low[i])
+   145:         ranks_low[i, order] = np.arange(n)
+   146:
+   147:     # k-nearest neighbors in high-dimensional space
+   148:     cont_sum = 0.0
+   149:     for i in range(n):
+   150:         nn_high = np.argsort(D_high[i])[1 : k + 1]
+   151:         for j in nn_high:
+   152:             r = ranks_low[i, j]
+   153:             if r > k:
+   154:                 cont_sum += r - k
+   155:
+   156:     denom = n * k * (2 * n - 3 * k - 1)
+   157:     if denom == 0:
+   158:         return 1.0
+   159:     return 1.0 - (2.0 / denom) * cont_sum
+   160:
+   161:
+   162: def _knn_accuracy(X_reduced, y, n_neighbors=7, n_splits=3, seed=42):
+   163:     """Evaluate kNN classification accuracy in the reduced space.
+   164:
+   165:     Uses stratified shuffle split to get mean accuracy.
+   166:     """
+   167:     sss = StratifiedShuffleSplit(n_splits=n_splits, test_size=0.2, random_state=seed)
+   168:     accs = []
+   169:     for train_idx, test_idx in sss.split(X_reduced, y):
+   170:         clf = KNeighborsClassifier(n_neighbors=n_neighbors)
+   171:         clf.fit(X_reduced[train_idx], y[train_idx])
+   172:         y_pred = clf.predict(X_reduced[test_idx])
+   173:         accs.append(accuracy_score(y[test_idx], y_pred))
+   174:     return float(np.mean(accs))
+   175:
+   176:
+   177: _MAX_SAMPLES = 5000  # subsample for tractability
+   178:
+   179: _DATASETS = {
+   180:     "mnist": {
    181:         "loader": lambda: fetch_openml(
-   182:             "Fashion-MNIST", version=1,
+   182:             "mnist_784", version=1,
    183:             data_home=os.environ.get("SKLEARN_DATA_HOME", None),
    184:             parser="auto", as_frame=False,
    185:         ),
-   186:         "preprocess": None,
+   186:         "preprocess": None,  # already numeric
    187:     },
-   188:     "newsgroups": {
-   189:         "loader": lambda: None,  # special handling below
-   190:         "preprocess": "tfidf",
-   191:     },
-   192: }
-   193: 
-   194: 
-   195: def _load_dataset(name, seed=42):
-   196:     """Load and preprocess a dataset, returning (X, y) with at most _MAX_SAMPLES."""
-   197:     rng = np.random.RandomState(seed)
-   198: 
-   199:     if name == "newsgroups":
-   200:         cats = [
-   201:             "alt.atheism", "comp.graphics", "rec.sport.baseball",
-   202:             "sci.med", "talk.politics.guns",
-   203:         ]
-   204:         data = fetch_20newsgroups(
-   205:             subset="all", categories=cats,
-   206:             data_home=os.environ.get("SKLEARN_DATA_HOME", None),
-   207:             remove=("headers", "footers", "quotes"),
-   208:         )
-   209:         vectorizer = TfidfVectorizer(max_features=2000, stop_words="english")
-   210:         X_tfidf = vectorizer.fit_transform(data.data)
-   211:         # Reduce to 50 dims with TruncatedSVD for speed
-   212:         svd = TruncatedSVD(n_components=50, random_state=seed)
-   213:         X = svd.fit_transform(X_tfidf)
-   214:         y = np.array(data.target)
-   215:     else:
-   216:         info = _DATASETS[name]
-   217:         bunch = info["loader"]()
-   218:         X = np.array(bunch.data, dtype=np.float64)
-   219:         y = np.array(bunch.target)
-   220:         # Ensure y is integer-encoded
-   221:         if y.dtype.kind in ("U", "S", "O"):
-   222:             from sklearn.preprocessing import LabelEncoder
-   223:             y = LabelEncoder().fit_transform(y)
-   224: 
-   225:     # Subsample
-   226:     n = X.shape[0]
-   227:     if n > _MAX_SAMPLES:
-   228:         idx = rng.choice(n, _MAX_SAMPLES, replace=False)
-   229:         X, y = X[idx], y[idx]
-   230: 
-   231:     # Standardize
-   232:     scaler = StandardScaler()
-   233:     X = scaler.fit_transform(X)
-   234: 
-   235:     return X, y
-   236: 
-   237: 
-   238: def evaluate(dataset_name: str, seed: int = 42, n_neighbors: int = 7):
-   239:     """Run dimensionality reduction + evaluation on a single dataset."""
-   240:     print(f"Loading dataset: {dataset_name} ...", flush=True)
-   241:     X, y = _load_dataset(dataset_name, seed=seed)
-   242:     print(f"  Shape: {X.shape}, classes: {len(np.unique(y))}", flush=True)
-   243: 
-   244:     print("Running custom dimensionality reduction ...", flush=True)
-   245:     t0 = time.time()
-   246:     reducer = CustomDimReduction(n_components=2, random_state=seed)
-   247:     X_reduced = reducer.fit_transform(X)
-   248:     elapsed = time.time() - t0
-   249:     print(f"TRAIN_METRICS dataset={dataset_name} elapsed={elapsed:.2f}s", flush=True)
-   250: 
-   251:     # Validate output shape
-   252:     assert X_reduced.shape == (X.shape[0], 2), (
-   253:         f"Expected shape ({X.shape[0]}, 2), got {X_reduced.shape}"
-   254:     )
-   255:     assert np.all(np.isfinite(X_reduced)), "Output contains NaN or Inf"
-   256: 
-   257:     # Compute metrics
-   258:     print("Computing kNN accuracy ...", flush=True)
-   259:     knn_acc = _knn_accuracy(X_reduced, y, n_neighbors=n_neighbors, seed=seed)
-   260: 
-   261:     print("Computing trustworthiness ...", flush=True)
-   262:     trust = _trustworthiness(X, X_reduced, n_neighbors=n_neighbors)
-   263: 
-   264:     print("Computing continuity ...", flush=True)
-   265:     cont = _continuity(X, X_reduced, n_neighbors=n_neighbors)
-   266: 
-   267:     print(
-   268:         f"DIMRED_METRICS knn_acc={knn_acc:.6f} "
-   269:         f"trustworthiness={trust:.6f} continuity={cont:.6f} "
-   270:         f"time={elapsed:.2f}",
-   271:         flush=True,
-   272:     )
-   273: 
+   188:     "fashion_mnist": {
+   189:         "loader": lambda: fetch_openml(
+   190:             "Fashion-MNIST", version=1,
+   191:             data_home=os.environ.get("SKLEARN_DATA_HOME", None),
+   192:             parser="auto", as_frame=False,
+   193:         ),
+   194:         "preprocess": None,
+   195:     },
+   196:     "newsgroups": {
+   197:         "loader": lambda: None,  # special handling below
+   198:         "preprocess": "tfidf",
+   199:     },
+   200: }
+   201:
+   202:
+   203: def _load_dataset(name, seed=42):
+   204:     """Load and preprocess a dataset, returning (X, y) with at most _MAX_SAMPLES."""
+   205:     rng = np.random.RandomState(seed)
+   206:
+   207:     if name == "newsgroups":
+   208:         cats = [
+   209:             "alt.atheism", "comp.graphics", "rec.sport.baseball",
+   210:             "sci.med", "talk.politics.guns",
+   211:         ]
+   212:         data = fetch_20newsgroups(
+   213:             subset="all", categories=cats,
+   214:             data_home=os.environ.get("SKLEARN_DATA_HOME", None),
+   215:             remove=("headers", "footers", "quotes"),
+   216:         )
+   217:         vectorizer = TfidfVectorizer(max_features=2000, stop_words="english")
+   218:         X_tfidf = vectorizer.fit_transform(data.data)
+   219:         # Reduce to 50 dims with TruncatedSVD for speed
+   220:         svd = TruncatedSVD(n_components=50, random_state=seed)
+   221:         X = svd.fit_transform(X_tfidf)
+   222:         y = np.array(data.target)
+   223:     else:
+   224:         info = _DATASETS[name]
+   225:         bunch = info["loader"]()
+   226:         X = np.array(bunch.data, dtype=np.float64)
+   227:         y = np.array(bunch.target)
+   228:         # Ensure y is integer-encoded
+   229:         if y.dtype.kind in ("U", "S", "O"):
+   230:             from sklearn.preprocessing import LabelEncoder
+   231:             y = LabelEncoder().fit_transform(y)
+   232:
+   233:     # Subsample
+   234:     n = X.shape[0]
+   235:     if n > _MAX_SAMPLES:
+   236:         idx = rng.choice(n, _MAX_SAMPLES, replace=False)
+   237:         X, y = X[idx], y[idx]
+   238:
+   239:     # Standardize
+   240:     scaler = StandardScaler()
+   241:     X = scaler.fit_transform(X)
+   242:
+   243:     return X, y
+   244:
+   245:
+   246: def evaluate(dataset_name: str, seed: int = 42, n_neighbors: int = 7):
+   247:     """Run dimensionality reduction + evaluation on a single dataset."""
+   248:     print(f"Loading dataset: {dataset_name} ...", flush=True)
+   249:     X, y = _load_dataset(dataset_name, seed=seed)
+   250:     print(f"  Shape: {X.shape}, classes: {len(np.unique(y))}", flush=True)
+   251:
+   252:     print("Running custom dimensionality reduction ...", flush=True)
+   253:     t0 = time.time()
+   254:     reducer = CustomDimReduction(n_components=2, random_state=seed)
+   255:     X_reduced = reducer.fit_transform(X.copy())
+   256:     elapsed = time.time() - t0
+   257:     print(f"TRAIN_METRICS dataset={dataset_name} elapsed={elapsed:.2f}s", flush=True)
+   258:
+   259:     # Validate output shape
+   260:     assert X_reduced.shape == (X.shape[0], 2), (
+   261:         f"Expected shape ({X.shape[0]}, 2), got {X_reduced.shape}"
+   262:     )
+   263:     assert np.all(np.isfinite(X_reduced)), "Output contains NaN or Inf"
+   264:
+   265:     # Compute metrics
+   266:     print("Computing kNN accuracy ...", flush=True)
+   267:     knn_acc = _knn_accuracy(X_reduced, y, n_neighbors=n_neighbors, seed=seed)
+   268:
+   269:     print("Computing trustworthiness ...", flush=True)
+   270:     trust = _trustworthiness(X, X_reduced, n_neighbors=n_neighbors)
+   271:
+   272:     print("Computing continuity ...", flush=True)
+   273:     cont = _continuity(X, X_reduced, n_neighbors=n_neighbors)
    274: 
-   275: def main():
-   276:     parser = argparse.ArgumentParser(
-   277:         description="Dimensionality reduction benchmark"
-   278:     )
-   279:     parser.add_argument(
-   280:         "--dataset",
-   281:         required=True,
-   282:         choices=list(_DATASETS.keys()),
-   283:         help="Dataset to evaluate on",
-   284:     )
-   285:     parser.add_argument("--seed", type=int, default=42, help="Random seed")
-   286:     parser.add_argument("--n_neighbors", type=int, default=7, help="k for kNN/trust/cont")
-   287:     args = parser.parse_args()
-   288: 
-   289:     evaluate(args.dataset, seed=args.seed, n_neighbors=args.n_neighbors)
-   290: 
-   291: 
-   292: if __name__ == "__main__":
-   293:     main()
+   275:     print(
+   276:         f"DIMRED_METRICS knn_acc={knn_acc:.6f} "
+   277:         f"trustworthiness={trust:.6f} continuity={cont:.6f} "
+   278:         f"time={elapsed:.2f}",
+   279:         flush=True,
+   280:     )
+   281:
+   282:
+   283: def main():
+   284:     parser = argparse.ArgumentParser(
+   285:         description="Dimensionality reduction benchmark"
+   286:     )
+   287:     parser.add_argument(
+   288:         "--dataset",
+   289:         required=True,
+   290:         choices=list(_DATASETS.keys()),
+   291:         help="Dataset to evaluate on",
+   292:     )
+   293:     parser.add_argument("--seed", type=int, default=42, help="Random seed")
+   294:     parser.add_argument("--n_neighbors", type=int, default=7, help="k for kNN/trust/cont")
+   295:     args = parser.parse_args()
+   296:
+   297:     evaluate(args.dataset, seed=args.seed, n_neighbors=args.n_neighbors)
+   298:
+   299:
+   300: if __name__ == "__main__":
+   301:     main()
 ```
 
 ## Reference Baselines

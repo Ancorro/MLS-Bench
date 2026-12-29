@@ -49,7 +49,7 @@ Helper functions available in the FIXED section above the editable region:
 - `knn_graph(X_ca, mask, k)`: Build k-nearest neighbor graph from CA coordinates.
 
 ## Fixed Pipeline
-Datasets, train/validation/test splits, the training loop, padding/masking, optimizer schedule, loss (per-residue cross-entropy), and evaluation harness are all supplied by the scaffold and not part of the contribution.
+Datasets, train/validation/test splits, the training loop, padding/masking, optimizer schedule, loss (per-residue cross-entropy), and evaluation harness are all supplied by the scaffold and not part of the contribution. The second editable region allows `learning_rate`, `dropout`, `num_encoder_layers`, and `batch_size` in `CONFIG_OVERRIDES`.
 
 ## Evaluation
 The model is evaluated on three benchmarks:
@@ -57,5 +57,7 @@ The model is evaluated on three benchmarks:
 - **CATH 4.3**: Updated CATH with more diverse structures (~21k train / 1120 test).
 - **TS50**: 50 de novo designed proteins for out-of-distribution generalization (trained on CATH 4.2).
 
-Primary metric: **Recovery** (fraction of correctly predicted amino acids, higher is better).
-Secondary metric: **Perplexity** (exponential of per-residue cross-entropy loss, lower is better).
+The score gives equal weight to the two normalized metrics in each setting.
+
+- **Recovery** (fraction of correctly predicted amino acids, higher is better).
+- **Perplexity** (exponential of per-residue cross-entropy loss, lower is better).

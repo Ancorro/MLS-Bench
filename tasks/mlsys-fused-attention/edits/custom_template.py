@@ -23,7 +23,7 @@ import triton.language as tl
 # Shapes: (batch, nheads, seqlen, headdim), FP16/BF16, contiguous.
 # You may import additional modules, define helper kernels, and tune
 # block sizes. The only requirement is that custom_attention_forward
-# returns correct output matching the reference (max abs diff < 1e-2).
+# returns correct output matching the reference (max abs diff <= 1e-2).
 # ================================================================
 
 @triton.jit

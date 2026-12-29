@@ -15,6 +15,8 @@ Common alternatives studied at this layer:
 - **Value embeddings** (popularized in the modded-nanogpt speedrun, originally inspired by Zhou et al., 2024): a separate embedding table whose output is added to the *value* projections inside attention layers — typically gated and inserted at a few specific layers.
 
 ## What you can modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 The `TokenEmbedding` class in `nanoGPT/custom_pretrain.py`:
 - Token embedding representation (default: learned token + position embeddings).
 - Weight-tying strategy (default: input embedding shares weights with output `lm_head`).
@@ -35,12 +37,12 @@ Your `TokenEmbedding` class must implement:
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 12,030 iterations, micro-batch 96, gradient accumulation 6, 2-GPU DDP.
-- The corpus, tokenizer, training loop, optimizer, and unrelated transformer blocks are fixed.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens.
+- **Training**: Steps 0 through 12,030 inclusive (12,031 optimizer steps). The default uses 4 H100 GPUs with 48 sequences per GPU per micro-batch (`GRAD_ACCUM=12`). The H200 profile uses 2 GPUs with 96 sequences each (`GRAD_ACCUM=6`). The loop divides `GRAD_ACCUM` by the GPU count, giving 3 micro-batches per GPU and 576 sequences per update in either profile.
+- The corpus, tokenizer, training loop, optimizer implementation, and unrelated transformer blocks are fixed.
 - The benchmark's parameter accounting excludes `get_num_pos_params()` from the reported count, so simply scaling capacity through positional parameters is not a valid escape.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

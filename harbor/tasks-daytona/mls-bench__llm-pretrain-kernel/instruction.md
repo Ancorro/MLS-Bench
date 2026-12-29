@@ -27,7 +27,7 @@ preserved.
 - `w_proj`: second linear weight `(n_embd, 4*n_embd)`
 - Returns: output tensor `(B*T, n_embd)`
 
-The MLP class calls this function and handles dropout separately.
+The MLP class calls this function and handles dropout separately. Kernel speed is measured separately and does not contribute to the score.
 
 ## Your Workspace
 
@@ -60,7 +60,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: """
      4: 
      5: import math
@@ -512,7 +512,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

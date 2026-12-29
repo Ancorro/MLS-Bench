@@ -260,22 +260,24 @@ def run_fold(dataset, train_idx, test_idx, args, device):
         dropout=args.dropout,
     ).to(device)
 
-    # ── Parameter Budget Check (first fold only) ──
-    # Budget = 1.05x total model params with largest baseline readout.
-    # GMT readout: seed(H) + MultiheadAttention(4*H*H+4*H) + 2*LayerNorm(4*H)
-    #   + FFN(4*H*H+3*H) = 8*H*H + 12*H
-    # Set2Set readout: LSTM(H,H) = 8*H*H+8*H, proj Linear(2H,H) = 2*H*H+H
-    #   total = 10*H*H + 9*H
-    # Set2Set is larger, so we take the max.
-    _H = args.hidden_dim
-    _n_params = sum(p.numel() for p in model.parameters())
-    _readout_params = sum(p.numel() for p in model.readout.parameters())
-    _fixed_params = _n_params - _readout_params
-    _gmt_readout = 8 * _H * _H + 12 * _H
-    _set2set_readout = 10 * _H * _H + 9 * _H  # LSTM(8H^2+8H) + proj(2H^2+H)
-    _max_readout = max(_gmt_readout, _set2set_readout)
-    _param_budget = int((_fixed_params + _max_readout) * 1.05)
-    print(f"Model parameters: {_n_params:,} (budget: {_param_budget:,})", flush=True)
+    # SAGPool is the largest configured baseline at H=64. It has two
+    # pooling layers and a 6H -> H projection. Its classifier starts at H
+    # even when the submitted readout changes the classifier input width.
+    from torch_geometric.nn.pool import SAGPooling
+    h = args.hidden_dim
+    with torch.random.fork_rng(devices=[]):
+        pool_params = sum(p.numel() for p in SAGPooling(h, ratio=0.5).parameters())
+    baseline_params = (
+        sum(p.numel() for p in model.backbone.parameters())
+        + 2 * pool_params + (6 * h + 1) * h
+        + (h + 1) * h
+        + sum(p.numel() for p in model.classifier[1:].parameters())
+    )
+    budget = int(baseline_params * 1.05)
+    n_params = sum(p.numel() for p in model.parameters())
+    print(f"Model parameters: {n_params:,} (budget: {budget:,})", flush=True)
+    if n_params > budget:
+        raise ValueError(f"Model exceeds parameter budget: {n_params} > {budget}")
 
     optimizer = Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     scheduler = CosineAnnealingLR(optimizer, T_max=args.epochs)

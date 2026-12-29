@@ -24,7 +24,7 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   temperature (`state_t`), specific humidity (`state_q0001`), cloud ice (`state_q0002`),
   cloud liquid (`state_q0003`), zonal wind (`state_u`), meridional wind (`state_v`),
   ozone (`pbuf_ozone`), methane (`pbuf_CH4`), nitrous oxide (`pbuf_N2O`).
-- 16–17 single-level (surface/TOA) scalar variables:
+- 16 single-level (surface/TOA) scalar variables:
   surface pressure, solar insolation, heat fluxes, wind stress, albedos,
   surface type fractions, snow depths.
 
@@ -36,11 +36,11 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   net shortwave, longwave down, snow/rain precipitation, direct/diffuse solar.
 
 ## Fixed Pipeline
-The training and evaluation pipeline (data, normalization, splits, optimizer, schedule, loss, and metrics) is fixed by the harness and not editable. Only the `Custom` architecture is editable.
+The training and evaluation pipeline (data, normalization, splits, optimizer, schedule, loss, and metrics) is fixed by the harness and not editable. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 - **cnn**: 1D convolutional network with residual blocks operating on vertical atmospheric profiles. Multi-level variables are treated as spatial sequences over 60 vertical levels; single-level scalars are broadcast and concatenated. Inspired by the ClimSim CNN baseline (Yu et al., NeurIPS 2023 D&B).

@@ -33,7 +33,7 @@ class Model(nn.Module):
 - **FaceDetection** — MEG brain-imaging binary classification.
 - **Handwriting** — accelerometer-based character recognition (26 classes).
 
-All from the UEA archive. Train/test splits are dataset-provided. Optimization: RAdam, CrossEntropyLoss, early-stopping `patience=10`, framework defaults for batch size and `train_epochs`.
+All from the UEA archive. Train/test splits are dataset-provided. Optimization: RAdam, CrossEntropyLoss, early-stopping `patience=10`, `batch_size=16` and up to 100 training epochs for the custom model.
 
 ## Metric
 Test accuracy — higher is better.

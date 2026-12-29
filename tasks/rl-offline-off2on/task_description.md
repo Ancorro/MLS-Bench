@@ -47,10 +47,10 @@ Reference baselines spanning the design space:
 - Do **not** simply copy a reference implementation with minor changes.
 
 ## Evaluation
-Trained and evaluated on Adroit tasks Pen, Door and Hammer using the
-D4RL `cloned-v1` datasets. The offline phase trains for 1M gradient
+The Adroit settings are `pen-cloned-v1`, `hammer-cloned-v1` and
+`hammer-expert-v1`. The offline phase trains for 1M gradient
 steps, then the online phase trains for 1M environment-interaction
 steps. Metric: D4RL normalized score (0 = random, 100 = expert),
-evaluated throughout both phases. Higher is better. Strong methods
+reported throughout both phases. Only the final evaluation is scored. Higher is better. Strong methods
 should retain offline competence while benefiting from online
 fine-tuning across the manipulation tasks.

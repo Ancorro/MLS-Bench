@@ -36,7 +36,7 @@ Note: standard L2 weight decay (`5e-4`) is **already** applied via the optimizer
 ## Baselines
 - **dropblock** — Ghiasi et al., arXiv:1810.12890; loss-based DropBlock-inspired co-activation penalty.
 - **confidence_penalty** — Pereyra et al., arXiv:1701.06548; default penalty weight `beta=0.1` (within the `[0.1, 1.0]` range explored in the paper).
-- **orthogonal_reg** — Brock et al., arXiv:1609.07093; soft orthogonality penalty `||W^T W − I||_F^2` on conv weights with default coefficient `1e-4`.
+- **orthogonal_reg** — Brock et al., arXiv:1609.07093; soft orthogonality penalty `||W W^T − I||_F^2` on conv weights with default coefficient `1e-4`.
 
 ## Metric
 Best test accuracy (%, higher is better) achieved during training. The regularizer must remain differentiable, computationally reasonable, and must not alter the dataset, architecture, base loss, optimizer, scheduler, or evaluation procedure.

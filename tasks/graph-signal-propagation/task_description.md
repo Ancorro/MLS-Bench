@@ -78,8 +78,10 @@ Datasets (a mix of homophilic and heterophilic graphs):
 | texas    | 183   | 5       | heterophilic | WebKB webpage network |
 | cornell  | 183   | 5       | heterophilic | WebKB webpage network |
 
-Fixed pipeline: each dataset runs 10 random 60/20/20 train/val/test splits with
-early stopping.
+Each dataset runs 10 random splits with early stopping and `dprate=0.0`.
+Training samples up to `round(0.6 * num_nodes / num_classes)` nodes per class.
+Validation uses `round(0.2 * num_nodes)` remaining nodes. All other nodes go
+to the test set, so small classes can reduce the training share below 60%.
 
 Metric: mean test accuracy over the 10 runs, higher-is-better.
 

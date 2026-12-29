@@ -98,7 +98,7 @@ The following are FIXED across all strategies and must not be changed:
 
 - Renderer: `gsplat` CUDA rasterizer.
 - Optimizer: AdamW with per-parameter learning rates.
-- Photometric loss: `0.8 * L1 + 0.2 * SSIM` per training step.
+- Photometric loss: `0.8 * L1 + 0.2 * (1 - SSIM)` per training step.
 - Training: 30,000 steps per scene.
 - SH degree: 3 (increased gradually during training).
 
@@ -121,6 +121,6 @@ held out for testing. Metrics:
 | **SSIM**  | higher is better | Structural similarity. |
 | **LPIPS** | lower is better  | Learned perceptual similarity. |
 
-Scoring uses per-scene PSNR. The contribution should be a transferable
+Scoring uses each scene’s best PSNR at steps 7,000 and 30,000. The contribution should be a transferable
 densification rule, not a change to the renderer, photometric loss, optimizer,
 dataset, or evaluation protocol.

@@ -16,7 +16,6 @@ Final metric: line matching
 Leaderboard metric: success_rate (higher is better).
 """
 
-import json
 import re
 import sys
 from pathlib import Path
@@ -46,7 +45,8 @@ class Parser(OutputParser):
         test_feedback, test_metrics = self._parse_test_metrics(raw_output, cmd_label)
         if test_feedback:
             feedback_parts.append(test_feedback)
-        metrics.update(test_metrics)
+        if test_feedback:
+            metrics = test_metrics
 
         feedback = "\n".join(feedback_parts) if feedback_parts else raw_output[-3000:]
         return ParseResult(feedback=feedback, metrics=metrics)
@@ -68,9 +68,9 @@ class Parser(OutputParser):
         best_sr = -1.0
 
         # Look for Success_Rate in JSON rollout logs
-        for match in re.finditer(r'"Success_Rate"\s*:\s*([\d.]+)', output):
+        for match in re.finditer(r'"Success_Rate"\s*:\s*([+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?)(?=\s*[,}]|\s*$)', output):
             sr = float(match.group(1))
-            if sr > best_sr:
+            if 0 <= sr <= 1 and sr > best_sr:
                 best_sr = sr
 
         if best_sr >= 0:
@@ -85,15 +85,19 @@ class Parser(OutputParser):
         metrics: dict = {}
         feedback = ""
 
-        for line in output.splitlines():
-            match = re.search(
-                r"TEST_METRICS\s+success_rate=([\d.]+)",
-                line,
-            )
-            if match:
-                success_rate = float(match.group(1))
-                sr_key = f"success_rate_{cmd_label}" if cmd_label else "success_rate"
-                metrics[sr_key] = success_rate
-                feedback = f"Final success rate: {success_rate:.2%}"
+        for line in reversed(output.splitlines()):
+            if not line.strip().startswith("TEST_METRICS "):
+                continue
+            match = re.search(r"\ssuccess_rate=(\S+)", line)
+            try:
+                success_rate = float(match.group(1)) if match else None
+            except ValueError:
+                success_rate = None
+            if success_rate is None or not 0 <= success_rate <= 1:
+                return "Invalid final success rate", {}
+            sr_key = f"success_rate_{cmd_label}" if cmd_label else "success_rate"
+            metrics[sr_key] = success_rate
+            feedback = f"Final success rate: {success_rate:.2%}"
+            break
 
         return feedback, metrics

@@ -38,7 +38,7 @@ class BoostingStrategy:
         ...
 ```
 
-Available context: true labels, current ensemble predictions, sample weights, fitted learner (`learner.predict(X)`), round index, config dict with dataset metadata. Available imports in the FIXED section: `numpy`, `sklearn.tree`, `sklearn.metrics`, `sklearn.datasets`, `sklearn.model_selection`.
+Available context: true labels, current ensemble predictions, sample weights, fitted learner (`learner.predict(X)`), round index, config dict with sample and feature counts, number of rounds, task type and learning rate. The fixed section imports NumPy as `np` and the decision tree classifier and regressor. For classification, integer-valued pseudo-targets trigger a classifier with a signed vote and no shrinkage. Non-integer targets trigger a regressor with learning-rate shrinkage.
 
 ## Fixed Pipeline & Evaluation
 - 200 boosting rounds, base learner = `DecisionTree(max_depth=3)`, learning rate `0.1`, 80/20 train/test split.

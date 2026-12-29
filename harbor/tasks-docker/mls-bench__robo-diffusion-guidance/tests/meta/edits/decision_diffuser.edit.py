@@ -177,11 +177,6 @@ _ACTION_SAMPLING = """\
                 # inverse dynamic
                 with torch.no_grad():
                     act = invdyn.predict(obs, traj[:, 1, :]).cpu().numpy()
-
-                # FIXED post-sample print (outside editable range) references logp/idx;
-                # DD has no candidate re-ranking, so define harmless placeholders.
-                logp = torch.zeros((1, args.num_envs), device=args.device)
-                idx = torch.zeros((args.num_envs,), dtype=torch.long, device=args.device)
 """
 
 # Ordered bottom-to-top so line numbers remain stable across ops.

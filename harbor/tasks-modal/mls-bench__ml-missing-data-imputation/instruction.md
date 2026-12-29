@@ -237,25 +237,22 @@ stay unchanged.
    168: 
    169:     print("TRAIN_METRICS stage=fitting", flush=True)
    170:     imputer = CustomImputer(random_state=seed)
-   171:     X_imputed = imputer.fit_transform(X_missing)
-   172:     print("TRAIN_METRICS stage=done", flush=True)
-   173: 
-   174:     X_imputed = np.asarray(X_imputed, dtype=np.float64)
-   175:     if np.isnan(X_imputed).any():
-   176:         print("WARNING: Imputed data still contains NaN! Filling with column means.", flush=True)
-   177:         col_means = np.nanmean(X_imputed, axis=0)
-   178:         for j in range(X_imputed.shape[1]):
-   179:             nan_mask = np.isnan(X_imputed[:, j])
-   180:             X_imputed[nan_mask, j] = col_means[j]
-   181: 
-   182:     payload = _b64.b64encode(np.ascontiguousarray(X_imputed, dtype=np.float64).tobytes()).decode("ascii")
-   183:     print(f"IMPUTE_PRED env={env} seed={seed} rows={X_imputed.shape[0]} cols={X_imputed.shape[1]} "
-   184:           f"X_imputed={payload}", flush=True)
-   185:     print("Done.", flush=True)
-   186: 
-   187: 
-   188: if __name__ == "__main__":
-   189:     main()
+   171:     expected_shape = X_missing.shape
+   172:     X_imputed = imputer.fit_transform(X_missing)
+   173:     print("TRAIN_METRICS stage=done", flush=True)
+   174:
+   175:     X_imputed = np.asarray(X_imputed, dtype=np.float64)
+   176:     if X_imputed.shape != expected_shape or not np.isfinite(X_imputed).all():
+   177:         raise ValueError("Imputation must return a finite matrix matching the input shape")
+   178:
+   179:     payload = _b64.b64encode(np.ascontiguousarray(X_imputed, dtype=np.float64).tobytes()).decode("ascii")
+   180:     print(f"IMPUTE_PRED env={env} seed={seed} rows={X_imputed.shape[0]} cols={X_imputed.shape[1]} "
+   181:           f"X_imputed={payload}", flush=True)
+   182:     print("Done.", flush=True)
+   183:
+   184:
+   185: if __name__ == "__main__":
+   186:     main()
 ```
 
 ## Parameter Budget

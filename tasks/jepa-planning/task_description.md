@@ -23,7 +23,7 @@ You implement the `CustomPlanner` class in `custom_planner.py`. The class extend
 def __init__(self, unroll, action_dim=2, plan_length=15,
              num_samples=200, n_iters=20, **kwargs):
 ```
-- `unroll`: function that forward-simulates through the world model
+- `unroll`: initially `None`. The runner sets `self.unroll` to the world model simulator after construction.
 - `action_dim`: action space dimensionality (2 for x/y movement)
 - `plan_length`: maximum planning horizon
 - `num_samples`: number of action samples (adjustable)
@@ -34,14 +34,14 @@ def __init__(self, unroll, action_dim=2, plan_length=15,
 def plan(self, obs_init, steps_left=None, eval_mode=True,
          t0=False, plan_vis_path=None) -> PlanningResult:
 ```
-- `obs_init`: initial observation encoding `[1, C, 1, H, W]`
+- `obs_init`: normalized initial observation `[1, C, 1, H, W]`
 - `steps_left`: remaining steps in the episode
-- Returns: `PlanningResult(actions=Tensor[T, A], ...)`
+- Returns: `PlanningResult(actions=Tensor[T, A], ...)` with at least one action. Only the first action is executed before replanning.
 - Each executed action is clipped to L2 norm ≤ 2.45, the environment's maximum step size
 
 ### Available Methods (Inherited)
 - `self.unroll(obs_init, actions)`: forward-simulate actions through the world model.
-  - `obs_init`: `[1, C, 1, H, W]` initial observation encoding
+  - `obs_init`: `[1, C, 1, H, W]` normalized initial observation
   - `actions`: `[B, A, T]` batch of action sequences
   - Returns: `[B, D, T+1, H, W]` predicted state encodings
 - `self.objective(encodings)`: compute cost for predicted state encodings.

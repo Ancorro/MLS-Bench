@@ -36,7 +36,7 @@ Reference baselines spanning the design space:
 
 ## Evaluation
 Trained and evaluated on multiple Atari games including Breakout, Pong
-and BeamRider within a fixed interaction budget using the benchmark
+and Seaquest within a fixed interaction budget using the benchmark
 Atari wrappers. Metric: mean episodic return over evaluation episodes
 (higher is better). Strong methods should improve across games rather
 than tuning to a single title.

@@ -84,7 +84,7 @@ leaderboard. Multiple seeds are averaged.
 {% if budget_has_floor -%}
 The check counts trainable parameters in any torch module your method attaches, and leaves room for a small learned component even where the reference baselines attach none — a compact head or predictor, not a deep network. It runs automatically — you don't need to invoke it — and going materially beyond that makes the run invalid. The contribution must be algorithmic, not extra capacity.
 {%- else -%}
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 {%- endif %}
 {%- endif %}
 

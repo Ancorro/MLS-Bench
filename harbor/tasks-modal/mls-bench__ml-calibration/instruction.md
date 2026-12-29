@@ -207,7 +207,7 @@ stay unchanged.
    147:         return brier_score_loss(labels, probs)
    148:     else:
    149:         lb = LabelBinarizer()
-   150:         lb.classes_ = np.arange(n_classes)
+   150:         lb.fit(np.arange(n_classes))
    151:         labels_onehot = lb.transform(labels)
    152:         if n_classes == 2:
    153:             labels_onehot = np.column_stack([1 - labels_onehot, labels_onehot])
@@ -386,26 +386,32 @@ stay unchanged.
    326:     # Validate output shape and values
    327:     assert test_probs_cal.shape == test_probs_uncal.shape, \
    328:         f"Shape mismatch: {test_probs_cal.shape} vs {test_probs_uncal.shape}"
-   329:     if test_probs_cal.ndim == 2:
-   330:         row_sums = test_probs_cal.sum(axis=1)
-   331:         assert np.allclose(row_sums, 1.0, atol=1e-3), \
-   332:             f"Rows do not sum to 1: min={row_sums.min():.4f}, max={row_sums.max():.4f}"
-   333: 
-   334:     # Evaluate AFTER calibration
-   335:     ece_after = expected_calibration_error(test_probs_cal, y_test)
-   336:     brier_after = compute_brier_score(test_probs_cal, y_test, n_classes)
-   337:     nll_after = compute_nll(test_probs_cal, y_test, n_classes)
-   338: 
-   339:     print(f"TRAIN_METRICS: after_calibration ECE={ece_after:.6f} "
-   340:           f"Brier={brier_after:.6f} NLL={nll_after:.6f}", flush=True)
-   341: 
-   342:     # Final metrics (improvement = reduction in error)
-   343:     print(f"TEST_METRICS: ECE={ece_after:.6f} Brier={brier_after:.6f} "
-   344:           f"NLL={nll_after:.6f}", flush=True)
-   345: 
-   346: 
-   347: if __name__ == "__main__":
-   348:     main()
+   329:     if not np.isfinite(test_probs_cal).all() or np.any((test_probs_cal < 0) | (test_probs_cal > 1)):
+   330:         raise ValueError("Calibrated probabilities must be finite and in [0, 1]")
+   331:     if test_probs_cal.ndim == 2:
+   332:         row_sums = test_probs_cal.sum(axis=1)
+   333:         assert np.allclose(row_sums, 1.0, atol=1e-3), \
+   334:             f"Rows do not sum to 1: min={row_sums.min():.4f}, max={row_sums.max():.4f}"
+   335:
+   336:     # Evaluate AFTER calibration
+   337:     ece_after = expected_calibration_error(test_probs_cal, y_test)
+   338:     brier_after = compute_brier_score(test_probs_cal, y_test, n_classes)
+   339:     nll_after = compute_nll(test_probs_cal, y_test, n_classes)
+   340:
+   341:     print(f"TRAIN_METRICS: after_calibration ECE={ece_after:.6f} "
+   342:           f"Brier={brier_after:.6f} NLL={nll_after:.6f}", flush=True)
+   343:
+   344:     # Final metrics (improvement = reduction in error)
+   345:     print(f"TEST_METRICS: ECE={ece_after:.6f} Brier={brier_after:.6f} "
+   346:           f"NLL={nll_after:.6f}", flush=True)
+   347:
+   348:
+   349: def _main():
+   350:     main()
+   351:
+   352:
+   353: if __name__ == "__main__":
+   354:     _main()
 ```
 
 ## Parameter Budget

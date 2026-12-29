@@ -141,11 +141,6 @@ _ACTION_SAMPLING = """\
 
                 act = traj[:, 0, obs_dim:]
                 act = act.clip(-1., 1.).cpu().numpy()
-
-                # FIXED post-sample print (outside editable range) references logp/idx;
-                # no_guidance has no candidate re-ranking, so define harmless placeholders.
-                logp = torch.zeros((1, args.num_envs), device=args.device)
-                idx = torch.zeros((args.num_envs,), dtype=torch.long, device=args.device)
 """
 
 # Ordered bottom-to-top so line numbers remain stable.

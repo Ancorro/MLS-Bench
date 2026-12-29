@@ -33,7 +33,15 @@ difference moves a term by at most about 0.14, and real gains still register.
 """
 import math
 
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+warnings.warn(
+    "mas-topology scores are provisional. "
+    "HumanEval references used function-only checks. Recheck complete modules on both backends.",
+    RuntimeWarning,
+)
 
 # 2 * sigmoid(gain / scale) - 1 = 0.5  <=>  scale = gain / ln 3.
 SCALE_HUMANEVAL = 0.33 / math.log(3.0)  # +11/33 problems -> 0.5

@@ -1,5 +1,13 @@
 """Score spec for optimization-bilevel."""
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+warnings.warn(
+    "optimization-bilevel scores are provisional. "
+    "Hyper-cleaning references used test-selected checkpoints. Rerun both networks with validation selection.",
+    RuntimeWarning,
+)
 
 # toy-convergence: lower steps/residual = faster convergence
 # hyperclean-linear/mlp: test_accuracy on 0-100 scale; f1 on 0-100; precision/recall on 0-1

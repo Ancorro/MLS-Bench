@@ -8,6 +8,12 @@ Three evaluation settings:
 Count columns (passed/total/srdd_passed/srdd_total/mean_loc) and elapsed_* are
 informational only and do not enter scoring.
 
+Calibration pending. The seed 42 chain, star and layered HumanEval rows
+predate whole-module execution. Both pass@1 floors remain provisional.
+Before comparing scores, recheck the original generated projects for all
+33 problems on both backends, or rerun those six settings if unavailable.
+The SRDD measurements are unaffected.
+
 Anchors. Every term's floor is the weakest baseline for that metric
 (``BaselineAnchors.worst_for``). The rates are counts over small sets: 33
 HumanEval problems (one problem = 0.030) and 20 SRDD prompts (one prompt =

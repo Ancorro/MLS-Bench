@@ -81,3 +81,11 @@ harbor/.smoke/
 # task-template's tests/ are Harbor's verifier, not test files, and stay.
 /harbor_adapter/tests/
 /src/openevolve/test_regional_endpoint.py
+private/
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+venv/
+dist/

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for robo-diffusion-guidance
+# Oracle solution: applies a reference pending recalibration for robo-diffusion-guidance
 # (default) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

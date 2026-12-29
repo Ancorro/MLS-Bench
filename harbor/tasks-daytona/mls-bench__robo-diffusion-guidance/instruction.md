@@ -33,6 +33,9 @@ You can modify any of the following inside the editable regions of `custom_guida
 - New guidance strategies: hybrid CG+CFG, adaptive `w_cfg(t)`, late-only guidance, gradient-clipping schedules, novel classifier targets.
 
 ## What Is Fixed
+
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
 - Dataset and environment loop (`env.get_dataset()`, `gym.vector.make`, normalization, reward collection).
 - Environment names, seeds, and reward computation.
 - Top-level training hyperparameters in `mujoco.yaml`: `diffusion_gradient_steps=100000`, `batch_size=256`, `model_dim=32`, `solver=ddpm`, `diffusion_steps=20`, `sampling_steps=20`.
@@ -248,9 +251,9 @@ stay unchanged.
    150: 
    151:         for i in range(args.num_episodes):
    152: 
-   153:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   154: 
-   155:             while not np.all(cum_done) and t < 1000 + 1:
+   153:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   154:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   155:             for t in range(1, 1001):
    156: 
    157:                 # ============================================================================
    158:                 # FIXED: Observation Normalization
@@ -286,32 +289,35 @@ stay unchanged.
    188:                 # step
    189:                 obs, rew, done, info = env_eval.step(act)
    190: 
-   191:                 t += 1
-   192:                 cum_done = done if cum_done is None else np.logical_or(cum_done, done)
-   193:                 ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-   194:                 print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}')
-   195:
-   196:             episode_rewards.append(ep_reward)
-   197:
-   198:         # ============================================================================
-   199:         # FIXED: Final Scoring
-   200:         # ============================================================================
-   201:
-   202:         raw_episode_rewards = episode_rewards
-   203:         episode_rewards = [list(map(lambda x: env.get_normalized_score(x), r)) for r in episode_rewards]
-   204:         episode_rewards = np.array(episode_rewards)
-   205:         mean_score = float(np.mean(episode_rewards))
-   206:         std_score = float(np.std(episode_rewards))
-   207:         mean_ep_reward = float(np.mean(raw_episode_rewards))
-   208:         print(f"EVAL_METRICS normalized_score={mean_score:.4f} normalized_score_std={std_score:.4f} episode_reward={mean_ep_reward:.2f}")
-   209:         print(np.mean(episode_rewards, -1), np.std(episode_rewards, -1))
-   210:
-   211:     else:
-   212:         raise ValueError(f"Invalid mode: {args.mode}")
+   191:                 # Count the terminal transition before masking auto-reset episodes.
+   192:                 step_reward = np.where(active, rew, 0.0)
+   193:                 ep_reward += step_reward
+   194:                 active &= np.logical_not(done)
+   195:                 print(f'[t={t}] rew: {np.around(step_reward, 2)}')
+   196:                 if not np.any(active):
+   197:                     break
+   198:
+   199:             episode_rewards.append(ep_reward)
+   200:
+   201:         # ============================================================================
+   202:         # FIXED: Final Scoring
+   203:         # ============================================================================
+   204:
+   205:         raw_episode_rewards = episode_rewards
+   206:         episode_rewards = [list(map(lambda x: env.get_normalized_score(x), r)) for r in episode_rewards]
+   207:         episode_rewards = np.array(episode_rewards)
+   208:         mean_score = float(np.mean(episode_rewards))
+   209:         std_score = float(np.std(episode_rewards))
+   210:         mean_ep_reward = float(np.mean(raw_episode_rewards))
+   211:         print(f"EVAL_METRICS normalized_score={mean_score:.4f} normalized_score_std={std_score:.4f} episode_reward={mean_ep_reward:.2f}")
+   212:         print(np.mean(episode_rewards, -1), np.std(episode_rewards, -1))
    213:
-   214: 
-   215: if __name__ == "__main__":
-   216:     pipeline()
+   214:     else:
+   215:         raise ValueError(f"Invalid mode: {args.mode}")
+   216:
+   217:
+   218: if __name__ == "__main__":
+   219:     pipeline()
 ```
 
 
@@ -335,7 +341,7 @@ a baseline reproduction.
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–23:
+Lines 1–28:
      1: import os
      2: 
      3: import d4rl
@@ -368,7 +374,7 @@ Lines 1–23:
     30:     # ---------------------- Create Dataset ----------------------
     31:     env = gym.make(args.task.env_name)
 
-Lines 38–125:
+Lines 38–130:
     35:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     36:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     37: 
@@ -469,7 +475,7 @@ Lines 38–125:
    132:         # FIXED: Environment Setup
    133:         # ============================================================================
 
-Lines 139–141:
+Lines 139–146:
    136:         normalizer = dataset.get_normalizer()
    137:         episode_rewards = []
    138: 
@@ -481,9 +487,9 @@ Lines 139–141:
    144:         condition = torch.ones((args.num_envs, 1), device=args.device) * args.task.target_return
    145: 
    146:         for i in range(args.num_episodes):
-   147:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   148: 
-   149:             while not np.all(cum_done) and t < 1000 + 1:
+   147:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   148:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   149:             for t in range(1, 1001):
 
 Lines 158–178:
    155:                 # normalize obs
@@ -520,7 +526,7 @@ Lines 158–178:
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–21:
+Lines 1–26:
      1: import os
      2: 
      3: import d4rl
@@ -551,7 +557,7 @@ Lines 1–21:
     28:     # ---------------------- Create Dataset ----------------------
     29:     env = gym.make(args.task.env_name)
 
-Lines 36–105:
+Lines 36–110:
     33:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     34:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     35: 
@@ -634,7 +640,7 @@ Lines 36–105:
    112:         # FIXED: Environment Setup
    113:         # ============================================================================
 
-Lines 119–120:
+Lines 119–125:
    116:         normalizer = dataset.get_normalizer()
    117:         episode_rewards = []
    118: 
@@ -645,9 +651,9 @@ Lines 119–120:
    123:         prior = torch.zeros((args.num_envs, args.task.horizon, obs_dim + act_dim), device=args.device)
    124: 
    125:         for i in range(args.num_episodes):
-   126:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   127: 
-   128:             while not np.all(cum_done) and t < 1000 + 1:
+   126:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   127:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   128:             for t in range(1, 1001):
 
 Lines 137–154:
    134:                 # normalize obs
@@ -681,7 +687,7 @@ Lines 137–154:
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–26:
+Lines 1–31:
      1: import os
      2: 
      3: import d4rl
@@ -717,7 +723,7 @@ Lines 1–26:
     33:     # ---------------------- Create Dataset ----------------------
     34:     env = gym.make(args.task.env_name)
 
-Lines 41–128:
+Lines 41–133:
     38:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     39:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     40: 
@@ -818,7 +824,7 @@ Lines 41–128:
    135:         # FIXED: Environment Setup
    136:         # ============================================================================
 
-Lines 142–144:
+Lines 142–149:
    139:         normalizer = dataset.get_normalizer()
    140:         episode_rewards = []
    141: 
@@ -830,9 +836,9 @@ Lines 142–144:
    147:         condition = torch.ones((args.num_envs, 1), device=args.device) * args.task.target_return
    148: 
    149:         for i in range(args.num_episodes):
-   150:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   151: 
-   152:             while not np.all(cum_done) and t < 1000 + 1:
+   150:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   151:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   152:             for t in range(1, 1001):
 
 Lines 161–175:
    158:                 # normalize obs

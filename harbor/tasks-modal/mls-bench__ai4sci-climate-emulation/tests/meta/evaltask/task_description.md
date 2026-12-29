@@ -34,7 +34,7 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   net shortwave, longwave down, snow/rain precipitation, direct/diffuse solar.
 
 ## Fixed Pipeline
-Dataset loading, input/output normalization, train/val/test splits, optimizer choice and schedule, loss function, and the multi-budget evaluation harness are all fixed by the scaffold. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
+Dataset loading, input/output normalization, train/val/test splits, optimizer choice and schedule, mean squared error for both training and validation, and the multi-budget evaluation harness are all fixed by the scaffold. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
 
 ## Evaluation
 - **Normalized MSE** (lower is better): Average MSE / Var(target) over dimensions with target variance above 0.01, capping each ratio at 1. If none qualify, use mean squared error.
@@ -46,4 +46,4 @@ Dataset loading, input/output normalization, train/val/test splits, optimizer ch
 - **cnn**: 1D convolutional network with residual blocks operating on vertical atmospheric profiles. Multi-level variables are treated as spatial sequences over 60 vertical levels; single-level scalars are broadcast and concatenated. Inspired by the ClimSim CNN baseline (Yu et al., NeurIPS 2023 D&B).
 - **ed**: Encoder-decoder (ClimSim ED baseline). Wide 6-layer fully-connected encoder compresses the 556-dim atmospheric state to a 5-node latent bottleneck, then a symmetric 6-layer decoder expands back to the 368-dim tendency output. Layer widths follow the published ClimSim Table A (768/512/384/256/128/64).
 - **unet**: 1D U-Net with ResNet-style blocks over 60 vertical levels. Encoder-decoder with skip connections and self-attention at the bottleneck. Adapted from the ClimSim-style stable-ML-parameterization U-Net (arXiv:2407.00124).
-- **hsr**: Heteroskedastic regression (ClimSim HSR baseline). Shared MLP backbone with two output heads predicting mean and log-variance per output dimension, trained with Gaussian NLL loss (Nix & Weigend 1994). Inference returns only the mean.
+- **dual_mlp**: Average the predictions of two separate networks, each with four hidden layers of width 1024. Both networks learn with the same mean squared error as the other architectures.

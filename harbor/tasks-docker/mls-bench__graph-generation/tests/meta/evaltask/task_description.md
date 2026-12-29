@@ -66,6 +66,7 @@ Fixed pipeline (shared by all baselines and the agent):
 - One configured seed (42). The total parameter limit per dataset is 1.05
   times the largest configured baseline, including parameters added during
   training or sampling. Place valid nodes first in each padded matrix.
+  Rows and columns beyond the node count must be zero.
 
 Metrics (all lower is better):
 - `mmd_degree`: MMD of degree distributions.

@@ -22,7 +22,15 @@ With ``sharpness = 0.015``:
 D4RL normalized_score is return-like and can exceed nominal expert scale, so
 sigmoid normalization is used.
 """
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+warnings.warn(
+    "robo-diffusion-sampling-method scores are provisional. "
+    "Reference returns predate terminal reward accounting. Re-evaluate all three environments.",
+    RuntimeWarning,
+)
 
 # ----- Per-env quality terms (sigmoid on normalized_score) -----
 term("hopper_quality",

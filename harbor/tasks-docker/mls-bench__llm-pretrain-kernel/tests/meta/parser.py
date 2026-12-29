@@ -6,6 +6,7 @@ Handles combined train+eval output from nanoGPT custom_pretrain.py:
 Metrics are keyed by model size label, e.g. val_loss_gpt-124m.
 """
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -43,19 +44,30 @@ class Parser(OutputParser):
 
     def _parse_test_metrics(self, output: str, cmd_label: str) -> tuple[str, dict]:
         metrics: dict = {}
-        feedback = ""
+        speed_lines = []
 
         for line in output.splitlines():
             if "TEST_METRICS:" not in line:
                 continue
-            # Extract all key=value pairs from TEST_METRICS line
+            if "mlp_speedup=" in line:
+                speed_lines.append(line.strip())
             pairs = re.findall(r"(\w+)=([\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)", line, re.IGNORECASE)
             for key, raw in pairs:
+                if key == "mlp_speedup":
+                    continue
                 val = float(raw.lower())
                 metric_key = f"{key}_{cmd_label}"
                 metrics[metric_key] = val
-            if metrics:
-                parts = [f"{k}={v:.4f}" for k, v in metrics.items()]
-                feedback = f"Final metrics ({cmd_label}): " + ", ".join(parts)
+        # The fixed benchmark emits one standalone result. Do not credit
+        # duplicate reports, nonfinite values, or numeric prefixes of junk.
+        if cmd_label == "gpt-345m" and len(speed_lines) == 1:
+            match = re.fullmatch(
+                r"TEST_METRICS:\s*mlp_speedup=(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)",
+                speed_lines[0],
+            )
+            if match and math.isfinite(float(match[1])):
+                metrics[f"mlp_speedup_{cmd_label}"] = float(match[1])
+        parts = [f"{k}={v:.4f}" for k, v in metrics.items()]
+        feedback = f"Final metrics ({cmd_label}): " + ", ".join(parts) if parts else ""
 
         return feedback, metrics

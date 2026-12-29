@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for optimization-bilevel
+# Oracle solution: applies a reference pending recalibration for optimization-bilevel
 # (v_pbgd) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

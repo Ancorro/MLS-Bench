@@ -3,7 +3,15 @@
 D4RL normalized_score is return-like and can exceed nominal expert scale, so
 use sigmoid normalization rather than a finite bound.
 """
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+warnings.warn(
+    "robo-diffusion-policy scores are provisional. "
+    "Reference returns predate terminal reward accounting. Re-evaluate all three environments.",
+    RuntimeWarning,
+)
 
 term("hopper_normalized_score",
     col("hopper_normalized_score").higher().id()

@@ -1,6 +1,10 @@
 """Score spec for cv-multitask-loss (auto-generated, review before use)."""
 from mlsbench.scoring.dsl import *
 
+# Exclude the seed-42 PCGrad row until all three settings are rerun. The
+# legacy values (ResNet-20 64.31, ResNet-56 70.2, VGG 74.17) came from a
+# surrogate that omitted the coarse classifier. Uncertainty and DWA remain.
+
 term("test_acc_resnet20_cifar100mt",
     col("test_acc_resnet20-cifar100mt").higher().id()
     .bounded_power(bound=100.0))

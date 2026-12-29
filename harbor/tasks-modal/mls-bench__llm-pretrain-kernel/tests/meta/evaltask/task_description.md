@@ -31,7 +31,12 @@ The MLP class calls this function and handles dropout separately.
 
 ## Evaluation
 
-- The score combines validation loss and WikiText-2 and LAMBADA perplexity (lower is better) with downstream accuracy (higher is better). Kernel speed is reported separately and does not affect the score.
+- The score combines validation loss and WikiText-2 and LAMBADA perplexity
+  (lower is better) with downstream accuracy (higher is better). The verifier
+  reports kernel speed separately until all three reference kernels have valid
+  timing measurements with a nonzero spread. After calibration, the pretraining
+  score weights validation loss twice and each perplexity and kernel speed
+  once. Downstream accuracy remains required.
 - Throughput is `mlp_speedup`, measured after training by a fixed
   benchmark: the forward+backward time of the unfused PyTorch GELU MLP
   (the unmodified `fused_mlp_forward`) divided by that of your

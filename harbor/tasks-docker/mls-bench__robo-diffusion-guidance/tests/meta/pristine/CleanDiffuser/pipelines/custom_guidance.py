@@ -150,9 +150,9 @@ def pipeline(args):
 
         for i in range(args.num_episodes):
 
-            env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-
-            while not np.all(cum_done) and t < 1000 + 1:
+            env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+            obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+            for t in range(1, 1001):
 
                 # ============================================================================
                 # FIXED: Observation Normalization
@@ -188,10 +188,13 @@ def pipeline(args):
                 # step
                 obs, rew, done, info = env_eval.step(act)
 
-                t += 1
-                cum_done = done if cum_done is None else np.logical_or(cum_done, done)
-                ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-                print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}')
+                # Count the terminal transition before masking auto-reset episodes.
+                step_reward = np.where(active, rew, 0.0)
+                ep_reward += step_reward
+                active &= np.logical_not(done)
+                print(f'[t={t}] rew: {np.around(step_reward, 2)}')
+                if not np.any(active):
+                    break
 
             episode_rewards.append(ep_reward)
 

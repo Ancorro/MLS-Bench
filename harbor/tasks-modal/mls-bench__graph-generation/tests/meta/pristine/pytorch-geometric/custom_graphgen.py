@@ -620,6 +620,33 @@ def dataset_matches(graphs, dataset_graphs):
 # Training & Evaluation Loop (FIXED)
 # ============================================================================
 
+def _validated_graphs(gen_adjs, gen_counts, n_gen, max_nodes):
+    if gen_adjs.shape != (n_gen, max_nodes, max_nodes) or gen_counts.shape != (n_gen,):
+        raise ValueError("Expected padded adjacency matrices and one node count per graph")
+    if not ((gen_counts >= 2) & (gen_counts <= max_nodes) & (gen_counts == gen_counts.long())).all():
+        raise ValueError("Node counts must be integers between 2 and max_nodes")
+    if not ((gen_adjs == 0) | (gen_adjs == 1)).all():
+        raise ValueError("Expected binary adjacency matrices")
+    if gen_adjs.diagonal(dim1=1, dim2=2).any() or not torch.equal(gen_adjs, gen_adjs.transpose(1, 2)):
+        raise ValueError("Expected symmetric adjacency matrices without self-loops")
+    # A nonzero padded row would silently lose an edge during slicing.
+    # Symmetry means checking the rows also checks the columns.
+    padding = torch.arange(max_nodes, device=gen_adjs.device) >= gen_counts.to(gen_adjs.device)[:, None]
+    if gen_adjs[padding].any():
+        raise ValueError("Pack active nodes first and zero all padding")
+    return adj_to_graphs(gen_adjs, gen_counts)
+
+
+def _save_samples(output_dir, dataset, gen_adjs, gen_counts):
+    # Concurrent datasets share the same per-seed output directory.
+    output_dir = os.path.join(output_dir, dataset)
+    os.makedirs(output_dir, exist_ok=True)
+    torch.save(
+        {"gen_adjs": gen_adjs.cpu(), "gen_counts": gen_counts.cpu()},
+        os.path.join(output_dir, "generated_graphs.pt"),
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="Graph Generation Benchmark")
     parser.add_argument("--dataset", type=str, required=True,
@@ -744,15 +771,7 @@ def main():
         raise RuntimeError(
             f"Parameter budget exceeded after training: {n_params_final:,} > "
             f"{_param_budget:,} parameters (1.05x largest baseline)")
-    if gen_adjs.shape != (n_gen, max_nodes, max_nodes) or gen_counts.shape != (n_gen,):
-        raise ValueError("Expected padded adjacency matrices and one node count per graph")
-    if not ((gen_counts >= 2) & (gen_counts <= max_nodes) & (gen_counts == gen_counts.long())).all():
-        raise ValueError("Node counts must be integers between 2 and max_nodes")
-    if not ((gen_adjs == 0) | (gen_adjs == 1)).all():
-        raise ValueError("Expected binary adjacency matrices")
-    if gen_adjs.diagonal(dim1=1, dim2=2).any() or not torch.equal(gen_adjs, gen_adjs.transpose(1, 2)):
-        raise ValueError("Expected symmetric adjacency matrices without self-loops")
-    gen_graphs = adj_to_graphs(gen_adjs, gen_counts)
+    gen_graphs = _validated_graphs(gen_adjs, gen_counts, n_gen, max_nodes)
 
     # Memorisation check against the whole dataset (training AND held-out
     # graphs): a generated graph isomorphic to a dataset graph is a copy of
@@ -787,12 +806,7 @@ def main():
     metrics_str = " ".join(f"{k}={v:.6f}" for k, v in metrics.items())
     print(f"TEST_METRICS {metrics_str}", flush=True)
 
-    # Save generated graphs
-    os.makedirs(args.output_dir, exist_ok=True)
-    torch.save(
-        {"gen_adjs": gen_adjs.cpu(), "gen_counts": gen_counts.cpu()},
-        os.path.join(args.output_dir, "generated_graphs.pt"),
-    )
+    _save_samples(args.output_dir, args.dataset, gen_adjs, gen_counts)
     print("Done.", flush=True)
 
 

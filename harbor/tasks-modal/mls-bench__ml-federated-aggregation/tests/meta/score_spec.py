@@ -1,12 +1,25 @@
 """Score spec for ml-federated-aggregation."""
+import warnings
+
 from mlsbench.scoring.dsl import *
 
-# accuracy is on 0-1 scale based on leaderboard values (0.6338, 0.4851, 0.8108)
-# best_accuracy_* is not scored. The task's metric is the test accuracy after
-# the last round; best_accuracy is the maximum over the every-10-round test
-# evaluations, i.e. checkpoint selection on the test set. For every baseline
-# on cifar10 and shakespeare it equals test_accuracy exactly (0.5954/0.5954,
-# 0.436/0.436, ...), so scoring both counted final accuracy twice.
+# Every old test sequence had exactly 80 targets. The old evaluator
+# weighted each mean by sequences, then divided by characters. Convert
+# the rounded historical losses once in leaderboard.csv to keep the
+# continuous scorer in per-character units (rounding uncertainty 0.004):
+# FedAvg 0.0243 * 80, FedProx 0.0245 * 80, SCAFFOLD 0.0244 * 80.
+# These provisional anchors still reflect the old partition. Replace
+# all Shakespeare cells in place with seed-42 measurements on the held-out
+# tail, set is_final=true, and remove this warning. New losses need no scaling.
+warnings.warn(
+    "Provisional Shakespeare calibration uses historical accuracy and "
+    "unit-converted loss. Rerun FedAvg, FedProx and SCAFFOLD on the held-out "
+    "tail before comparing scores.",
+    RuntimeWarning,
+)
+
+# Score accuracy after the final round only. best_accuracy uses checkpoint
+# selection on the test set and would double count final accuracy on some runs.
 
 term("test_accuracy_cifar10",
     col("test_accuracy_cifar10").higher().id()

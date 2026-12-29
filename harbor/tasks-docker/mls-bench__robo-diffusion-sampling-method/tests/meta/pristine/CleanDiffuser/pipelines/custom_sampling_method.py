@@ -289,9 +289,9 @@ def pipeline(args):
         prior = torch.zeros((args.num_envs * args.num_candidates, act_dim), device=args.device)
         for i in range(args.num_episodes):
 
-            env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-
-            while not np.all(cum_done) and t < 1000 + 1:
+            env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+            obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+            for t in range(1, 1001):
                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
                 obs = obs.unsqueeze(1).repeat(1, args.num_candidates, 1).view(-1, obs_dim)
 
@@ -321,11 +321,11 @@ def pipeline(args):
 
                 obs, rew, done, info = env_eval.step(sampled_act)
 
-                t += 1
-                cum_done = done if cum_done is None else np.logical_or(cum_done, done)
-                ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-
-                if np.all(cum_done):
+                # Count the terminal transition before masking auto-reset episodes.
+                step_reward = np.where(active, rew, 0.0)
+                ep_reward += step_reward
+                active &= np.logical_not(done)
+                if not np.any(active):
                     break
 
             episode_rewards.append(ep_reward)

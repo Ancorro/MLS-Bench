@@ -42,6 +42,7 @@ The underlying LLM backbones, prompts, aggregation machinery, evaluation benchma
 ### Network requirement
 This task requires internet access at runtime to call LLM APIs. Set both `DEEPSEEK_API_KEY` and `QWEN_API_KEY` (via DashScope) before running. Not compatible with offline / air-gapped compute nodes.
 
+For HumanEval, one complete generated module is tested per problem, including its imports, decorators and helpers.
 
 ## Your Workspace
 

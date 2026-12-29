@@ -38,7 +38,7 @@
     "unet": {
       "edit_ops": "edits/unet.edit.py"
     },
-    "hsr": {
+    "dual_mlp": {
       "edit_ops": "edits/hsr.edit.py"
     }
   },

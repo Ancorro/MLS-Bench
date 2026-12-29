@@ -8,19 +8,24 @@ autocast, torch.compile -- as in the training loop) for
   * the reference: the unmodified template's MLP,
     `h = F.gelu(x @ w_fc.t()); h @ w_proj.t()`.
 
-Each timing runs in its own fresh process on the same GPU (the reference
-process never imports the submission, so submission code cannot slow it
-down), alternating reference / submission processes for several rounds.
+Each timing runs in its own fresh process on the same GPU. The reference
+process never imports the submission. Alternate process order and divide
+the median reference time by the median submission time. A speedup above
+one means the submission is faster. A failed submission or missing gradients
+report mlp_speedup=0. A reference failure aborts the evaluation.
 
-Prints `TEST_METRICS: mlp_speedup=<t_reference / t_submission>` (median over
-rounds): > 1 means the submitted MLP is faster than the unfused PyTorch
-reference. A ratio of two timings on the same device is comparable across GPU
-types, unlike wall-clock elapsed time. A submission whose MLP fails to run, or
-returns the wrong shape, reports mlp_speedup=0.
+To calibrate, apply each configured baseline edit to a fresh template.
+Run this script with --source pointing at that file on the same idle GPU
+and software stack, using the defaults. Keep the timing logs. Add the
+three measured ratios together to the existing seed 42 leaderboard rows
+under mlp_speedup_gpt-345m, then refresh all packaged leaderboards. Never
+substitute training elapsed time. Re-time older submissions lacking this
+measurement before comparing them with calibrated scores.
 """
 import argparse
 import importlib.util
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -40,7 +45,7 @@ def time_impl(impl, source, tokens, n_embd, warmup, rounds, iters):
     torch.backends.cudnn.allow_tf32 = True
     dev = "cuda"
     M, C = tokens, n_embd
-    # Fresh inputs cycled per call, so no output can be reused across calls.
+    # Cycle the same input sequence for each implementation.
     xs = [torch.randn(M, C, device=dev, requires_grad=True) for _ in range(4)]
     gs = [torch.randn(M, C, device=dev, dtype=torch.bfloat16) for _ in range(4)]
     w_fc = torch.nn.Parameter(torch.randn(4 * C, C, device=dev) * 0.02)
@@ -51,23 +56,30 @@ def time_impl(impl, source, tokens, n_embd, warmup, rounds, iters):
     else:
         spec = importlib.util.spec_from_file_location("custom_pretrain", source)
         mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
         spec.loader.exec_module(mod)
         fn = mod.fused_mlp_forward
     fn = torch.compile(fn)
 
-    def step(i):
+    def step(i, validate=False):
         x, g = xs[i % len(xs)], gs[i % len(gs)]
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
             out = fn(x, w_fc, w_proj)
         if tuple(out.shape) != (M, C):
             raise RuntimeError(f"fused_mlp_forward returned shape {tuple(out.shape)}, expected {(M, C)}")
         out.backward(g.to(out.dtype))
+        if x.grad is None or w_fc.grad is None or w_proj.grad is None:
+            raise RuntimeError("MLP backward must produce input and both weight gradients")
+        if validate:
+            for t in (out, x.grad, w_fc.grad, w_proj.grad):
+                if t.device != x.device or not torch.isfinite(t).all().item():
+                    raise RuntimeError("Invalid MLP output or gradients")
         x.grad = None
         w_fc.grad = None
         w_proj.grad = None
 
     for i in range(warmup):
-        step(i)
+        step(i, validate=(i == 0))
     torch.cuda.synchronize()
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
@@ -88,7 +100,7 @@ def main():
     ap.add_argument("--impl", choices=["reference", "submission"], default=None,
                     help="internal: time one implementation in this process")
     ap.add_argument("--tokens", type=int, default=32 * 1024)
-    ap.add_argument("--n-embd", type=int, default=int(os.environ.get("N_EMBD", 1024)))
+    ap.add_argument("--n-embd", type=int, default=1024)
     ap.add_argument("--warmup", type=int, default=5)
     ap.add_argument("--rounds", type=int, default=10)
     ap.add_argument("--iters", type=int, default=10)
@@ -108,7 +120,7 @@ def main():
     if vis:
         env["CUDA_VISIBLE_DEVICES"] = vis.split(",")[0]
     times = {"reference": [], "submission": []}
-    gpu = "?"
+    gpu = None
     for p in range(args.procs):
         order = ["reference", "submission"] if p % 2 == 0 else ["submission", "reference"]
         for impl in order:
@@ -118,11 +130,17 @@ def main():
                    "--warmup", str(args.warmup), "--rounds", str(args.rounds),
                    "--iters", str(args.iters)]
             r = subprocess.run(cmd, env=env, capture_output=True, text=True)
-            res = None
-            for line in r.stdout.splitlines():
-                if line.startswith("MLP_BENCH_RESULT "):
-                    res = json.loads(line[len("MLP_BENCH_RESULT "):])
-            if r.returncode != 0 or res is None:
+            prefix = "MLP_BENCH_RESULT "
+            results = [line[len(prefix):] for line in r.stdout.splitlines()
+                       if line.startswith(prefix)]
+            try:
+                result, = results
+                res = json.loads(result)
+                ms, device = res["ms"], res["gpu"]
+                if (type(ms) not in (int, float) or not math.isfinite(ms) or ms <= 0
+                        or not isinstance(device, str) or not device or r.returncode):
+                    raise ValueError("invalid timing")
+            except (ValueError, KeyError, TypeError, OverflowError):
                 sys.stderr.write(r.stdout[-3000:] + r.stderr[-6000:])
                 print(f"MLP_BENCH: {impl} failed (rc={r.returncode})", flush=True)
                 if impl == "submission":
@@ -131,8 +149,11 @@ def main():
                 # Reference failure is an infrastructure problem, not the
                 # submission's: report no metric rather than a wrong one.
                 return 1
-            times[impl].append(res["ms"])
-            gpu = res["gpu"]
+            if gpu is not None and gpu != device:
+                print("MLP_BENCH: inconsistent GPU across measurements", file=sys.stderr)
+                return 1
+            times[impl].append(ms)
+            gpu = device
 
     t_ref = statistics.median(times["reference"])
     t_sub = statistics.median(times["submission"])
@@ -142,7 +163,11 @@ def main():
         f"submission_ms={[round(t, 3) for t in times['submission']]}",
         flush=True,
     )
-    print(f"TEST_METRICS: mlp_speedup={t_ref / t_sub:.4f}", flush=True)
+    ratio = t_ref / t_sub
+    if not math.isfinite(ratio) or ratio <= 0:
+        print("MLP_BENCH: invalid timing ratio", file=sys.stderr)
+        return 1
+    print(f"TEST_METRICS: mlp_speedup={ratio:.8g}", flush=True)
     return 0
 
 

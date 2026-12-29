@@ -7,6 +7,7 @@ Handles output from custom_ptq.py:
 Primary metric: wikitext2_ppl (lower is better)
 """
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -80,23 +81,27 @@ class Parser(OutputParser):
         return "Training metrics:\n" + "\n".join(lines[-5:])
 
     def _parse_test_metrics(self, output: str, cmd_label: str) -> tuple[str, dict]:
-        metrics: dict = {}
-        feedback = ""
+        lines = [line.strip() for line in output.splitlines()
+                 if line.strip().startswith("TEST_METRICS:")]
+        if len(lines) != 1:
+            return "Expected one final quantization result.", {}
 
-        for line in output.splitlines():
-            if "TEST_METRICS:" not in line:
-                continue
-            # Extract all key=value pairs from TEST_METRICS line
-            pairs = re.findall(
-                r"(\w+)=(-?[\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)",
-                line, re.IGNORECASE
-            )
-            for key, raw in pairs:
-                val = float(raw.lower())
-                metric_key = f"{key}_{cmd_label}"
-                metrics[metric_key] = val
-            if metrics:
-                parts = [f"{k}={v:.4f}" for k, v in metrics.items()]
-                feedback = f"Final metrics ({cmd_label}): " + ", ".join(parts)
+        fields = {}
+        for token in lines[0].split()[1:]:
+            key, sep, value = token.rstrip(",").partition("=")
+            if not sep or key in fields or not re.fullmatch(
+                r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", value
+            ):
+                return "Malformed quantization result.", {}
+            fields[key] = float(value)
+        if not all(math.isfinite(v) for v in fields.values()):
+            return "Nonfinite quantization result.", {}
+        if any(fields.get(key, 0) < 1 for key in ("wikitext2_ppl", "fp16_ppl")):
+            return "Both perplexities must be at least one.", {}
+        if "degradation" not in fields or fields.get("quant_time", 0) < 0:
+            return "Missing degradation or invalid quantization time.", {}
 
-        return feedback, metrics
+        # Degradation is a signed difference. A lower perplexity is valid.
+        metrics = {f"{key}_{cmd_label}": val for key, val in fields.items()}
+        parts = [f"{key}={val:.4f}" for key, val in metrics.items()]
+        return f"Final metrics ({cmd_label}): " + ", ".join(parts), metrics

@@ -63,19 +63,27 @@ def count_params(module_path):
         replay_buffer=None,
         device="cpu",
     )
-    total = 0
+    # Visit registered parameters first. A standalone view (even one at a
+    # nonzero offset) must neither hide a whole matrix nor add a second charge.
+    attrs = [getattr(algo, name, None) for name in dir(algo)]
+    modules = [value for value in attrs if isinstance(value, torch.nn.Module)]
+    if isinstance(algo, torch.nn.Module):
+        modules.append(algo)
+    params = {id(p): p for module in modules for p in module.parameters()}
+    params.update((id(p), p) for p in attrs if isinstance(p, torch.nn.Parameter))
+    tensors = [t for t in attrs if isinstance(t, torch.Tensor) and t.requires_grad]
+    # Views made by ordinary indexing share their base tensor. Distinct
+    # registered parameters may be disjoint slices of a shared allocation.
     seen = set()
-    for attr_name in dir(algo):
-        attr = getattr(algo, attr_name, None)
-        if isinstance(attr, torch.nn.Module):
-            for p in attr.parameters():
-                if p.data_ptr() not in seen:
-                    seen.add(p.data_ptr())
-                    total += p.numel()
-        elif isinstance(attr, torch.Tensor) and attr.requires_grad:
-            if attr.data_ptr() not in seen:
-                seen.add(attr.data_ptr())
-                total += attr.numel()
+    total = 0
+    for tensor in [*params.values(), *tensors]:
+        if id(tensor) not in params and tensor._base is not None:
+            if id(tensor._base) in params:
+                continue
+        key = (tensor.device, tensor.data_ptr(), tensor.numel())
+        if key not in seen:
+            seen.add(key)
+            total += tensor.numel()
     return total
 
 

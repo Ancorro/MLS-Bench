@@ -193,35 +193,54 @@ stay unchanged.
    132:     return d["X"], int(d["n_clusters"])
    133: 
    134: 
-   135: def main():
-   136:     import base64 as _b64
-   137:     env = os.environ.get("ENV", "")
-   138:     if not env:
-   139:         raise SystemExit("ENV not set")
-   140:     seed = int(os.environ.get("SEED", "42"))
-   141:     print(f"=== Clustering benchmark: {env} (seed={seed}) ===", flush=True)
-   142: 
-   143:     X, n_clusters_true = _load_input(env, seed)
-   144:     print(f"Input: samples={X.shape[0]}, features={X.shape[1]}, "
-   145:           f"true_clusters={n_clusters_true}", flush=True)
-   146: 
-   147:     print("TRAIN_METRICS stage=fitting", flush=True)
-   148:     model = CustomClustering(n_clusters=n_clusters_true, random_state=seed)
-   149:     model.fit(X)
-   150:     labels = np.asarray(model.predict(X))
-   151:     if labels.shape != (X.shape[0],):
-   152:         raise ValueError("predict must return one label per sample")
-   153:     if labels.dtype.kind == "f" and (not np.isfinite(labels).all() or np.any(labels != np.floor(labels))):
-   154:         raise ValueError("Cluster labels must be finite integers")
-   155:     print("TRAIN_METRICS stage=done", flush=True)
-   156: 
-   157:     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")
-   158:     print(f"CLUSTER_PRED env={env} seed={seed} n={labels.shape[0]} labels={payload}", flush=True)
-   159:     print("Done.", flush=True)
+   135: def _integer_labels(labels):
+   136:     """Validate before serializing. NumPy casts can truncate or wrap silently."""
+   137:     def as_int64(value):
+   138:         if isinstance(value, (complex, np.complexfloating)):
+   139:             raise ValueError("Complex cluster labels are invalid")
+   140:         try:
+   141:             number = int(value)
+   142:         except (TypeError, ValueError, OverflowError) as exc:
+   143:             raise ValueError("Cluster labels must be finite integers") from exc
+   144:         if not -(2**63) <= number < 2**63 or value != number:
+   145:             raise ValueError("Cluster labels must be losslessly representable as int64")
+   146:         return number
+   147:
+   148:     if labels.dtype.kind in "ib" and labels.itemsize <= 8:
+   149:         return labels.astype(np.int64, copy=False)
+   150:     return np.fromiter((as_int64(value) for value in labels), dtype=np.int64, count=len(labels))
+   151:
+   152:
+   153: def main():
+   154:     import base64 as _b64
+   155:     env = os.environ.get("ENV", "")
+   156:     if not env:
+   157:         raise SystemExit("ENV not set")
+   158:     seed = int(os.environ.get("SEED", "42"))
+   159:     print(f"=== Clustering benchmark: {env} (seed={seed}) ===", flush=True)
    160:
-   161:
-   162: if __name__ == "__main__":
-   163:     main()
+   161:     X, n_clusters_true = _load_input(env, seed)
+   162:     print(f"Input: samples={X.shape[0]}, features={X.shape[1]}, "
+   163:           f"true_clusters={n_clusters_true}", flush=True)
+   164:
+   165:     print("TRAIN_METRICS stage=fitting", flush=True)
+   166:     model = CustomClustering(n_clusters=n_clusters_true, random_state=seed)
+   167:     model.fit(X)
+   168:     labels = model.predict(X)
+   169:     # Avoid rounding a large integer in a mixed Python list before validation.
+   170:     labels = np.asarray(labels, dtype=None if isinstance(labels, np.ndarray) else object)
+   171:     if labels.shape != (X.shape[0],):
+   172:         raise ValueError("predict must return one label per sample")
+   173:     labels = _integer_labels(labels)
+   174:     print("TRAIN_METRICS stage=done", flush=True)
+   175:
+   176:     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")
+   177:     print(f"CLUSTER_PRED env={env} seed={seed} n={labels.shape[0]} labels={payload}", flush=True)
+   178:     print("Done.", flush=True)
+   179:
+   180:
+   181: if __name__ == "__main__":
+   182:     main()
 ```
 
 ## Reference Baselines

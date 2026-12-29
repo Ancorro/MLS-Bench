@@ -49,27 +49,33 @@ def apply_ops(lines, ops, filename):
 
 
 def count_torch_params(obj):
-    """Count total torch.nn parameters across all nn.Module attributes of obj."""
-    total = 0
+    """Count each parameter once, including modules in ordinary containers."""
+    pending = [obj]
     seen = set()
-    for attr_name in dir(obj):
-        if attr_name.startswith("__"):
+    total = 0
+    while pending:
+        value = pending.pop()
+        if id(value) in seen:
             continue
-        try:
-            attr = getattr(obj, attr_name)
-        except Exception:
-            continue
-        if isinstance(attr, torch.nn.Module):
-            params = attr.parameters()
-        elif isinstance(attr, torch.nn.Parameter):
-            params = (attr,)
-        else:
-            continue
-        # A submodule or tied parameter may be reachable via several attributes.
-        for param in params:
-            if id(param) not in seen:
-                seen.add(id(param))
-                total += param.numel()
+        seen.add(id(value))
+        if isinstance(value, torch.nn.Parameter):
+            total += value.numel()
+        elif isinstance(value, dict):
+            pending.extend(value.values())
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            pending.extend(value)
+        elif isinstance(value, torch.nn.Module):
+            # Registered parameters and submodules live in the module's
+            # dictionaries. Include plain lists of layers attached to it too.
+            pending.extend(vars(value).values())
+        elif value is obj:
+            # Keep supporting class attributes and slots on non-module wrappers.
+            for name in dir(obj):
+                if not name.startswith("__"):
+                    try:
+                        pending.append(getattr(obj, name))
+                    except Exception:
+                        continue
     return total
 
 

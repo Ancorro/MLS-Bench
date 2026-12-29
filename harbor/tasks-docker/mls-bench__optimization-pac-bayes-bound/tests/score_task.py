@@ -1611,15 +1611,31 @@ def _eval_failures(summary: list[dict], config: dict) -> list[str]:
         own_deadline[label] = (
             _parse_time_to_seconds(tc.get("time", "1:00:00")) + WAVE_GRACE_SEC
         )
+    # A failed or missing run must never turn a mean into a selection of
+    # the surviving seeds. Some setup commands legitimately emit no metrics.
+    required = {(label, seed) for label in own_deadline for seed in _config_seeds(config)}
+    seen = set()
     lines: list[str] = []
     for entry in summary:
         label = str(entry.get("label", ""))
         for log in entry.get("logs", []):
+            seed = log.get("seed")
+            pair = (label, seed)
+            where = f"{label} seed {seed}"
+            if type(seed) is not int or pair not in required:
+                lines.append(f"{where}: unexpected evaluation")
+                continue
+            if pair in seen:
+                lines.append(f"{where}: duplicate evaluation")
+                continue
+            seen.add(pair)
             rc = log.get("rc")
-            if rc in (0, None):
+            if type(rc) is int and rc == 0:
+                path = log.get("log")
+                if not isinstance(path, str) or not Path(path).is_file():
+                    lines.append(f"{where}: missing log")
                 continue
             elapsed = float(log.get("elapsed") or 0.0)
-            where = f"{label} seed {log.get('seed')}"
             if rc == 124:
                 lines.append(
                     f"{where}: timed out after {elapsed:.0f}s "
@@ -1628,6 +1644,8 @@ def _eval_failures(summary: list[dict], config: dict) -> list[str]:
                 )
             else:
                 lines.append(f"{where}: exited rc={rc} after {elapsed:.0f}s")
+    for label, seed in sorted(required - seen):
+        lines.append(f"{label} seed {seed}: missing evaluation")
     return lines
 
 
@@ -1688,7 +1706,11 @@ def cmd_score(args: argparse.Namespace) -> int:
     summary = json.loads(summary_path.read_text())
     failures = _eval_failures(summary, config)
     if failures:
-        (out_dir / "eval_failures.txt").write_text("".join(f"{line}\n" for line in failures))
+        detail = "\n".join(failures) + "\n"
+        (out_dir / "eval_failures.txt").write_text(detail)
+        (out_dir / "score_error.txt").write_text("incomplete evaluation runs:\n" + detail)
+        reward_out.write_text("0\n")
+        return 0
 
     # Parse every log, aggregate per-seed metrics, then mean across seeds.
     test_cmd_by_label = {tc.get("label", tc["cmd"]): tc for tc in config.get("test_cmds", [])}
@@ -1727,12 +1749,7 @@ def cmd_score(args: argparse.Namespace) -> int:
     valid_metrics = _valid_seed_metric_records(per_seed_metrics)
     if not valid_metrics:
         reward_out.write_text("0\n")
-        detail = "no metrics extracted from logs\n"
-        if failures:
-            detail += "eval commands that did not finish cleanly:\n" + "".join(
-                f"  {line}\n" for line in failures
-            )
-        (out_dir / "score_error.txt").write_text(detail)
+        (out_dir / "score_error.txt").write_text("no metrics extracted from logs\n")
         return 0
 
     mean_metrics = _aggregate_metrics(valid_metrics)

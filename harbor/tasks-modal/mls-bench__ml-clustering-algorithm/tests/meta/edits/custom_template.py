@@ -132,6 +132,24 @@ def _load_input(env_name, seed):
     return d["X"], int(d["n_clusters"])
 
 
+def _integer_labels(labels):
+    """Validate before serializing. NumPy casts can truncate or wrap silently."""
+    def as_int64(value):
+        if isinstance(value, (complex, np.complexfloating)):
+            raise ValueError("Complex cluster labels are invalid")
+        try:
+            number = int(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("Cluster labels must be finite integers") from exc
+        if not -(2**63) <= number < 2**63 or value != number:
+            raise ValueError("Cluster labels must be losslessly representable as int64")
+        return number
+
+    if labels.dtype.kind in "ib" and labels.itemsize <= 8:
+        return labels.astype(np.int64, copy=False)
+    return np.fromiter((as_int64(value) for value in labels), dtype=np.int64, count=len(labels))
+
+
 def main():
     import base64 as _b64
     env = os.environ.get("ENV", "")
@@ -147,11 +165,12 @@ def main():
     print("TRAIN_METRICS stage=fitting", flush=True)
     model = CustomClustering(n_clusters=n_clusters_true, random_state=seed)
     model.fit(X)
-    labels = np.asarray(model.predict(X))
+    labels = model.predict(X)
+    # Avoid rounding a large integer in a mixed Python list before validation.
+    labels = np.asarray(labels, dtype=None if isinstance(labels, np.ndarray) else object)
     if labels.shape != (X.shape[0],):
         raise ValueError("predict must return one label per sample")
-    if labels.dtype.kind == "f" and (not np.isfinite(labels).all() or np.any(labels != np.floor(labels))):
-        raise ValueError("Cluster labels must be finite integers")
+    labels = _integer_labels(labels)
     print("TRAIN_METRICS stage=done", flush=True)
 
     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")

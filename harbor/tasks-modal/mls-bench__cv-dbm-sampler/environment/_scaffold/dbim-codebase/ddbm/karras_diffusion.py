@@ -295,12 +295,12 @@ def karras_sample(
         **sampler_args,
     )
     if dist.get_rank() == 0:
-        print("nfe:", nfe)
+        print(f"ACTUAL_NFE: {_nfe_counter[0]} / EXPECTED_NFE: {_nfe_budget}")
 
     return (
         x_0.clamp(-1, 1),
         [x.clamp(-1, 1) for x in path],
-        nfe,
+        _nfe_counter[0],
         [x.clamp(-1, 1) for x in pred_x0],
         sigmas,
         noise,

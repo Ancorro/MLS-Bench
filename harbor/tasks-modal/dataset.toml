@@ -91,7 +91,7 @@ digest = "sha256:d1a1fb754c74074614ecad93f894474d185f8a3e4270eba85b99a309d4bd1a7
 
 [[tasks]]
 name = "mls-bench/cv-dbm-sampler"
-digest = "sha256:1100586ceda6a77245bcfb3a817ec8b3e23c90a712521a946ab59a089c9e3e8f"
+digest = "sha256:a9ecd1f4e9bc44889c8676d52277d93ff0f7290fa82ede9657080edcd5287368"
 
 [[tasks]]
 name = "mls-bench/cv-dbm-scheduler"

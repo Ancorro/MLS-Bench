@@ -115,6 +115,31 @@ class Sampler(unittest.TestCase):
                 self.assertEqual(denoise.call_count, 5)
                 self.assertEqual(result[2], denoise.call_count)
 
+                reference = ns["sample_dbim"]
+
+                def underreport(*args, **kwargs):
+                    result = list(reference(*args, **kwargs))
+                    self.assertEqual(result[2], 5)
+                    result[2] = 4
+                    return tuple(result)
+
+                ns["sample_dbim"] = underreport
+                denoise.reset_mock()
+                with patch.object(ns["dist"], "get_rank", return_value=0), patch("builtins.print") as log:
+                    result = sample()
+                self.assertEqual(denoise.call_count, 5)
+                self.assertEqual(result[2], denoise.call_count)
+                log.assert_any_call("ACTUAL_NFE: 5 / EXPECTED_NFE: 5")
+
+        def short_sampler(denoiser, diffusion, x, ts, **kwargs):
+            prediction = denoiser(x, ts[0])
+            return prediction, [], 5, [], ts, None
+
+        ns["sample_dbim"] = short_sampler
+        denoise.reset_mock()
+        self.assertEqual(sample()[2], 1)
+        self.assertEqual(denoise.call_count, 1)
+
         # The historical reference is separate. Even its own edit cannot get a sixth call.
         self.assertNotIn("baseline:ddbm", models(DBM, "leaderboard.csv"))
         self.assertEqual(models(DBM, "excluded_references.csv"), {"baseline:ddbm"})

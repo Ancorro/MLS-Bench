@@ -1,5 +1,18 @@
 """Score spec for graph-generation."""
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+# All nine seed-42 GraphVAE, GRAN and DiGress results predate packing.
+# Repack full matrices using original node masks (GRAN uses nonzero degree)
+# and recompute copy filtering and MMD against the same split, or replay
+# each method on community_small, ego_small and enzymes. Counts alone do
+# not identify isolated active nodes. Aggregates cannot reconstruct graphs.
+warnings.warn(
+    "graph-generation scores are provisional. Historical MMD anchors need "
+    "remeasurement with active nodes packed before evaluation.",
+    RuntimeWarning,
+)
 
 # MMD (Maximum Mean Discrepancy) metrics: lower is better.
 #

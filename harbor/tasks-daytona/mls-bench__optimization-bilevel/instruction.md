@@ -576,11 +576,11 @@ Other files you may **read** for context (do not modify):
    493:         mean, ci95 = mean_ci95(values)
    494:         metrics[f'{key}_mean'] = mean
    495:         metrics[f'{key}_ci95'] = ci95
-   496:     if 'test_accuracy_mean' in metrics:
-   497:         metrics['test_accuracy'] = metrics['test_accuracy_mean']
-   498:         metrics['score'] = metrics['test_accuracy_mean']
-   499:     if 'f1_score_mean' in metrics:
-   500:         metrics['f1_score'] = metrics['f1_score_mean']
+   496:     # The scorer reads the same four keys for one run and repeated runs.
+   497:     # Each record describes that run's validation-selected checkpoint.
+   498:     for key in ('test_accuracy', 'f1_score', 'cleaner_precision', 'cleaner_recall'):
+   499:         metrics[key] = metrics[f'{key}_mean']
+   500:     metrics['score'] = metrics['test_accuracy']
 
 [truncated: showing at most 500 lines / 60000 bytes from penalized-bilevel-gradient-descent/mlsbench/custom_strategy.py]
 ```

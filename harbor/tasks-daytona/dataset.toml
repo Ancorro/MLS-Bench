@@ -371,7 +371,7 @@ digest = "sha256:95f0aea89a315e0243c143d537c6ee6f57f05774775f5790bc9fa31bf5df011
 
 [[tasks]]
 name = "mls-bench/optimization-bilevel"
-digest = "sha256:696002aa217f2b9d74d8dc35a400b1e11e8d412e08bfda323d6ae4a00331193a"
+digest = "sha256:117e67b48a871834de73605bd022cd11f120b20eee7cbe3327227387cbb4c868"
 
 [[tasks]]
 name = "mls-bench/optimization-convex-concave"

@@ -493,11 +493,11 @@ def aggregate_metric_dicts(records: list[dict[str, float]]) -> dict[str, float]:
         mean, ci95 = mean_ci95(values)
         metrics[f'{key}_mean'] = mean
         metrics[f'{key}_ci95'] = ci95
-    if 'test_accuracy_mean' in metrics:
-        metrics['test_accuracy'] = metrics['test_accuracy_mean']
-        metrics['score'] = metrics['test_accuracy_mean']
-    if 'f1_score_mean' in metrics:
-        metrics['f1_score'] = metrics['f1_score_mean']
+    # The scorer reads the same four keys for one run and repeated runs.
+    # Each record describes that run's validation-selected checkpoint.
+    for key in ('test_accuracy', 'f1_score', 'cleaner_precision', 'cleaner_recall'):
+        metrics[key] = metrics[f'{key}_mean']
+    metrics['score'] = metrics['test_accuracy']
     return metrics
 
 

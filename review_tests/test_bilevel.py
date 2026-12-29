@@ -123,6 +123,17 @@ class HypercleanSelection(unittest.TestCase):
             with self.subTest(history=history), self.assertRaises(ValueError):
                 self.run_case(lambda state: state.update(params_history=history))
 
+    def test_repeated_runs_report_all_selected_checkpoint_metrics(self):
+        first = dict(test_accuracy=90., f1_score=70., cleaner_precision=.8, cleaner_recall=.6)
+        second = dict(test_accuracy=80., f1_score=60., cleaner_precision=.6, cleaner_recall=.5)
+        for records in ([first, first], [first, second]):
+            with self.subTest(records=records):
+                summary = self.driver["aggregate_metric_dicts"](records)
+                for key in first:
+                    expected = sum(record[key] for record in records) / len(records)
+                    self.assertEqual(summary[key], expected)
+                    self.assertEqual(summary[key + "_mean"], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

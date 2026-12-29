@@ -13,9 +13,9 @@ def sample_dbim(
     # =================================================================================
     # 🚨 CRITICAL CONSTRAINTS - DO NOT IGNORE! 🚨
     # 1. Function Signature: You must NOT modify the function name, arguments, or return structure.
-    # 2. NFE Match (FATAL I/O ERROR): The framework uses the final returned `nfe` to locate
-    #    generated files (e.g., expecting `samples_..._nfe5.npz`). You MUST return
-    #    `nfe = len(ts) - 1` regardless of the internal call count.
+    # 2. Return the actual number of denoiser calls as `nfe`, including initialization.
+    #    The incoming schedule has four intervals. The limit is five calls per sample.
+    #    Changing the schedule does not change the limit. Call six raises NFE_BUDGET_EXCEEDED.
     # =================================================================================
     
     # TODO: Implement your novel sampling kernel here.

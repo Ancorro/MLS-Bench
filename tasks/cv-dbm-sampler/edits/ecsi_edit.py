@@ -22,7 +22,7 @@ def sample_dbim(
       * sigma_min is set below from the local e2h sweep
       * churn_step_ratio = 0.3
       * rho = 0.6
-      * NFE = steps (5 for e2h)
+      * NFE = length of the incoming schedule (5 calls)
 
     Convention mapping ECSI(alpha,beta,gamma) -> dbim-codebase(b_t,a_t,c_t):
     dbim's x_t = a_t*x_T + b_t*x_0 + c_t*noise, so ECSI's alpha (x_0 coef)

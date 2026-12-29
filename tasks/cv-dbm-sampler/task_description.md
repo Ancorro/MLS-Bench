@@ -70,11 +70,11 @@ def sample_dbim(
   `(final_image, sampling_path, num_function_evals, predicted_x0_list, time_schedule, initial_noise)`.
 - Do not alter how external hyperparameters (e.g. `guidance_scale`,
   `corrupt_scale`) are parsed from environment variables.
-- The evaluation pipeline wraps the denoiser with a counter. You may call
-  `denoiser(...)` at most `len(ts)` times per sample — the
-  `(len(ts) + 1)`-th call raises `RuntimeError: NFE_BUDGET_EXCEEDED` and the
-  run is rejected. How you allocate those calls and schedule stochasticity is
-  entirely your choice.
+- Return the actual number of denoiser calls as `nfe`, including initialization.
+  The incoming schedule has four intervals. The reference DBIM sampler makes
+  one initial call and four updates. You may allocate **at most five calls**
+  per sample, even if you change the schedule. The counter rejects a sixth
+  call with `RuntimeError: NFE_BUDGET_EXCEEDED` regardless of the reported count.
 - Preserve `mask` semantics for restoration / inpainting workloads.
 
 ## Baselines
@@ -83,7 +83,6 @@ def sample_dbim(
 |--------------------|-------------|
 | `dbim`             | Diffusion Bridge Implicit Models (Zheng et al., ICLR 2025, arXiv:2405.15885) — fast non-Markovian bridge sampler with closed-form coefficients. |
 | `dbim_high_order`  | DBIM with the high-order ODE solver derived in the same paper. |
-| `ddbm`             | Reverse-SDE sampler from the original DDBM paper (Zhou et al., arXiv:2309.16948). Used here as a high-NFE reference; its budget is not available to the agent. |
 | `ecsi`             | Endpoint-conditioned stochastic interpolant sampler (Tang et al., arXiv:2410.21553). |
 
 ## Evaluation
@@ -93,9 +92,8 @@ Edges→Handbags, ImageNet center-inpainting). Metric: **FID — Fréchet Incept
 Distance**, lower is better. The denoiser wrapper counts calls and raises an error when the budget is
 exceeded. The parser rejects runs that report this error.
 
-The agent-facing budget is **NFE = 5 denoiser calls per sample**. The DDBM
-high-NFE baseline is a reference point only — it does not grant additional
-function evaluations to your sampler.
+The historical DDBM reverse-SDE sampler uses 50 calls. It is a separate
+high-cost reference, excluded from the five-call comparisons and scoring anchors.
 
 The contribution should be the sampler update rule. Keep dataset handling,
 external hyperparameter parsing, and evaluation scripts unchanged.

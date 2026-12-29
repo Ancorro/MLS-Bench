@@ -74,12 +74,12 @@ def count_params(module_path):
     tensors = [t for t in attrs if isinstance(t, torch.Tensor) and t.requires_grad]
     # Views made by ordinary indexing share their base tensor. Distinct
     # registered parameters may be disjoint slices of a shared allocation.
+    counted_bases = set(params).union(map(id, tensors))
     seen = set()
     total = 0
     for tensor in [*params.values(), *tensors]:
-        if id(tensor) not in params and tensor._base is not None:
-            if id(tensor._base) in params:
-                continue
+        if id(tensor) not in params and id(tensor._base) in counted_bases:
+            continue
         key = (tensor.device, tensor.data_ptr(), tensor.numel())
         if key not in seen:
             seen.add(key)

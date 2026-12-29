@@ -53,6 +53,15 @@ class ParameterBudget(unittest.TestCase):
                 algo.scale = torch.ones(3, requires_grad=True)
                 algo.scale_alias = algo.scale
                 self.assertEqual(check.count_params("example"), 23)
+                algo = types.SimpleNamespace(matrix=torch.zeros(4, 4, requires_grad=True))
+                algo.z_scalar = algo.matrix[0, 0]
+                algo.z_row = algo.matrix[1]
+                self.assertEqual(check.count_params("example"), 16)
+                # Two separate registered parameters can share a storage allocation.
+                raw = torch.zeros(8)
+                algo = types.SimpleNamespace(left=torch.nn.Parameter(raw[:4]),
+                                             right=torch.nn.Parameter(raw[4:]))
+                self.assertEqual(check.count_params("example"), 8)
 
     def test_nested_market_models(self):
         import torch
@@ -165,6 +174,33 @@ class PackagedScorer(unittest.TestCase):
                       lambda rows: rows[0]["logs"].clear()):
             self.assertEqual(self.score(text, alter=alter), 0)
 
+    def test_missing_metric_with_clean_exit(self):
+        self.prepare("rl-value-discrete")
+
+        def fill(rows, replacement=None, blank_seed=False):
+            for row, score in zip(rows, (500, 250, -75)):
+                for log in row["logs"]:
+                    text = f"Eval episodic_return: {score}"
+                    if log["seed"] == 456:
+                        if blank_seed:
+                            text = ""
+                        elif row["label"] == "lunarlander-v2" and replacement is not None:
+                            text = replacement
+                    Path(log["log"]).write_text(text)
+
+        full = self.score("", alter=fill)
+        low = self.score("", alter=lambda rows: fill(rows, "Eval episodic_return: -200"))
+        self.assertGreater(full, low)
+        self.assertGreater(low, 0)
+        for bad in ("", "Eval episodic_return: nan", "Eval episodic_return: malformed"):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.score("", alter=lambda rows: fill(rows, bad)), 0)
+        self.assertEqual(self.score("", alter=lambda rows: fill(rows, blank_seed=True)), 0)
+
+        # A successful setup command need not produce a scored metric.
+        self.config["test_cmds"].append({"label": "setup", "cmd": "scripts/setup.sh"})
+        (self.root / "meta/config.json").write_text(json.dumps(self.config))
+        self.assertEqual(self.score("", alter=fill), full)
 
     def test_every_seed_required(self):
         self.prepare("rl-offline-continuous")

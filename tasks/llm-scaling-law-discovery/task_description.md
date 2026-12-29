@@ -45,8 +45,8 @@ class ScalingLawModel:
 `benchmark_name` lets you use different law families for `vocab`, `lrbsz`, and `dataconstrained` while still keeping one shared symbolic expression per benchmark and fitting group-specific coefficients.
 
 ## Evaluation
-- **Primary**: held-out test `R^2` per benchmark (higher is better).
-- **Secondary**: `MAE`, `RMSE`, `NMAE` (lower is better).
+- Each benchmark scores held-out root mean squared error and mean absolute error (both lower is better). The score weights their calibrated log-error terms 3:2 and takes the geometric mean across benchmarks.
+- The verifier also reports `R^2` and normalized mean absolute error.
 
 Strong solutions usually:
 - fit coefficients per `group` rather than collapsing all groups together;

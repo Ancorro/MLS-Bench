@@ -79,7 +79,7 @@ class Parser(OutputParser):
                 mat = np.frombuffer(base64.b64decode(payload), dtype=np.int64)
             except Exception:
                 continue
-            if mat.shape[0] != n_nodes * n_nodes:
+            if int(n_s) != n_nodes or mat.size != n_nodes * n_nodes:
                 continue
             mat = mat.reshape(n_nodes, n_nodes)
 

@@ -52,7 +52,7 @@ class Parser(OutputParser):
                 continue
             # Extract all key=value pairs from TEST_METRICS line
             pairs = re.findall(
-                r"(\w+)=([\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)",
+                r"(\w+)=(-?[\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)",
                 line, re.IGNORECASE
             )
             for key, raw in pairs:

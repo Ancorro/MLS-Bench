@@ -22,7 +22,7 @@ Not editable: the `get_lr` function. The schedule's *shape* (linear warmup → c
 
 ### Interface contract
 - `configure_optimizers(self, weight_decay, learning_rate, betas, device_type)` — keep this signature; it receives the config values after `CONFIG_OVERRIDES` is applied.
-- The returned object must support `.zero_grad()`, `.step()`, and `.param_groups`, where each `param_group` is a dict holding a `'params'` list. The training loop sets `param_group['lr'] = lr * param_group.get('lr_scale', 1.0)` every iteration, so a group that needs a different step size than the scheduled one (e.g. Muon's much larger LR) should carry an `'lr_scale'` key rather than ignore `'lr'`.
+- The returned object must support `.zero_grad(set_to_none=True)`, `.step()`, and `.param_groups`, where each `param_group` is a dict holding a `'params'` list. The training loop sets `param_group['lr'] = lr * param_group.get('lr_scale', 1.0)` every iteration, so a group that needs a different step size than the scheduled one (e.g. Muon's much larger LR) should carry an `'lr_scale'` key rather than ignore `'lr'`.
 - Gradient clipping (`clip_grad_norm_` to `grad_clip`) runs in the training loop before `.step()`; you can change its threshold via `CONFIG_OVERRIDES` but not move it into the optimizer.
 
 ## Reference baselines
@@ -32,10 +32,10 @@ Not editable: the `get_lr` function. The schedule's *shape* (linear warmup → c
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 12,030 iterations, micro-batch 96, gradient accumulation 6, 2-GPU DDP; linear warmup → cosine decay (fixed `get_lr`).
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens.
+- **Training**: Steps 0 through 12,030 inclusive (12,031 optimizer steps). The default uses 4 H100 GPUs with 48 sequences per GPU per micro-batch (`GRAD_ACCUM=12`). The H200 profile uses 2 GPUs with 96 sequences each (`GRAD_ACCUM=6`). The loop divides `GRAD_ACCUM` by the GPU count, giving 3 micro-batches per GPU and 576 sequences per update in either profile. The fixed `get_lr` uses linear warmup followed by cosine decay.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

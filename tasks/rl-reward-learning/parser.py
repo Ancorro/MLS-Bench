@@ -11,7 +11,7 @@ Evaluation feedback: lines matching
 Metrics are keyed by environment name, e.g. eval_return_halfcheetah_v4.
 """
 
-import re
+import math
 import sys
 from pathlib import Path
 
@@ -65,26 +65,23 @@ class Parser(OutputParser):
 
         Expected format: Eval episodic_return: X.XX
         """
-        returns: list[float] = []
-        eval_lines: list[str] = []
+        eval_lines = [
+            line.strip() for line in output.splitlines()
+            if line.strip().startswith("Eval episodic_return:")
+        ]
+        if not eval_lines:
+            return "", {}
 
-        for line in output.splitlines():
-            match = re.search(
-                r"Eval episodic_return:\s*(-?[\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)",
-                line, re.IGNORECASE,
-            )
-            if match:
-                raw = match.group(1).lower()
-                val = float(raw)
-                eval_lines.append(line.strip())
-                if not (val != val or abs(val) == float("inf")):
-                    returns.append(val)
+        # Each line is already an episode mean. Only the last evaluation counts.
+        try:
+            final_return = float(eval_lines[-1].split(":", 1)[1])
+        except ValueError:
+            return eval_lines[-1], {}
 
         metrics: dict = {}
         feedback = ""
 
-        if returns:
-            final_return = returns[-1]
+        if math.isfinite(final_return):
             metric_key = "eval_return_" + cmd_label.replace("-", "_")
             metrics[metric_key] = final_return
 

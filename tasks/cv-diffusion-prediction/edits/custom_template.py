@@ -80,7 +80,6 @@ def get_schedule_tensors(noise_scheduler, device):
 # ============================================================================
 # Prediction parameterization (EDITABLE REGION)
 # ============================================================================
-
 def compute_training_target(x_0, noise, timesteps, schedule):
     """Compute the training target given clean images and noise.
 

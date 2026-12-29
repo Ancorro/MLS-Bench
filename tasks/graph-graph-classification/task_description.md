@@ -54,6 +54,9 @@ Constraints / interface:
   `[N_total]`, `layer_outputs` list of `[N_total, hidden_dim]`.
 - Output: `[B, output_dim]` tensor; set `self.output_dim` in `__init__`.
 - Must handle variable graph sizes within a batch.
+- The whole model, including the classifier sized by `output_dim`, may use
+  at most 1.05 times the parameters of the largest configured baseline
+  (SAGPool at the fixed hidden width).
 - Must be permutation equivariant / invariant as appropriate.
 - Available imports: `torch`, `torch.nn`, `torch.nn.functional`,
   `torch_geometric.nn`, `torch_geometric.utils`.

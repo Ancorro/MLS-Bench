@@ -1,6 +1,6 @@
 #!/bin/bash
 # Train VAE on CIFAR-10 — Medium (~30M params)
-# AutoencoderKL: block_out_channels=(96,192,384), layers_per_block=2, latent 8x8x4
+# AutoencoderKL: block_out_channels=(96,192,384), layers_per_block=2, latent 8x8x8
 
 
 export OUTPUT_DIR="${OUTPUT_DIR:-/result}"

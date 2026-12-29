@@ -321,6 +321,7 @@ def verify_placement(
     num_replicas: int,
     num_experts: int,
     num_gpus: int,
+    num_layers: int,
 ) -> str:
     """Check that the placement is valid. Returns "" if valid, else the reason.
 
@@ -339,7 +340,7 @@ def verify_placement(
     phy2log = phy2log.detach().cpu().long()
     log2phy = log2phy.detach().cpu().long()
     logcnt = logcnt.detach().cpu().long()
-    L = phy2log.shape[0] if phy2log.dim() == 2 else -1
+    L = num_layers
 
     if phy2log.shape != (L, num_replicas):
         return f"phy2log shape {tuple(phy2log.shape)} != (L, {num_replicas})"
@@ -364,13 +365,13 @@ def verify_placement(
         return "log2phy holds an out-of-range physical id"
     if not torch.equal(used.sum(-1), logcnt):
         return "log2phy replica lists do not match logcnt"
-    slots = log2phy.clamp(min=0).view(L, -1)
+    slots = log2phy.clamp(min=0).reshape(L, -1)
     owner = phy2log.gather(1, slots).view(log2phy.shape)
     expert_id = torch.arange(num_experts, dtype=torch.int64).view(1, -1, 1)
     if ((owner != expert_id) & used).any():
         return "log2phy points at a slot holding a different expert"
     hits = torch.zeros(L, num_replicas, dtype=torch.int64)
-    hits.scatter_add_(1, slots, used.view(L, -1).long())
+    hits.scatter_add_(1, slots, used.reshape(L, -1).long())
     if (hits != 1).any():
         return "log2phy does not list every physical slot exactly once"
     return ""
@@ -435,7 +436,7 @@ def evaluate(config_name: str, seed: int, num_trials: int = 10, num_timing: int 
         runtime_ms = max(float(np.median(times)), (t1 - t0) * 1000)
 
         # Verify correctness: an invalid placement fails the whole run
-        reason = verify_placement(phy2log, log2phy, logcnt, R, E, D)
+        reason = verify_placement(phy2log, log2phy, logcnt, R, E, D, L)
         if reason:
             print(f"  Trial {trial}: INVALID placement: {reason}", flush=True)
             raise SystemExit(f"INVALID placement for {config_name} (trial {trial}): {reason}")

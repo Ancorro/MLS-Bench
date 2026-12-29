@@ -17,7 +17,7 @@ This is the regime in which real-world NAS is actually hard: the full benchmark 
 
 ## Evaluation Protocol
 - Datasets: CIFAR-10, CIFAR-100, ImageNet16-120 (three separate settings).
-- **Query budget: `NAS_EPOCHS = 30` validation queries per dataset per seed** (the harness enforces this; exceeding it aborts the run).
+- **Query budget: `NAS_EPOCHS = 30` validation queries per dataset per seed** (the harness enforces this; requests beyond the limit are refused).
 - Metric: **test accuracy of the final returned architecture** on the NAS-Bench-201 test split (one extra query at the end, not counted against the budget).
 - The search runs in a separate, unprivileged process that reaches the benchmark only through `api.query_val_accuracy`; the harness maps the returned architecture through the run's relabeling and looks up its test accuracy.
 - Seeds: `{0, 1, 2, 3, 4}`. Report mean ± std across seeds — at K = 30, variance is non-trivial.
@@ -30,7 +30,7 @@ Acceptable research directions (this list is not exhaustive):
 - **Encoding choices**: adjacency vs path encoding (White, Neiswanger, Nolen, and Savani, "A Study on Encodings for Neural Architecture Search", NeurIPS 2020 showed path encoding substantially improves predictor accuracy at low K).
 
 What does **not** count:
-- Increasing the effective budget (e.g. re-querying the same architecture, wrapping queries, etc.). The harness counts every call to `api.query_val_accuracy` and will terminate after `K = 30`.
+- Increasing the effective budget (e.g. re-querying the same architecture, wrapping queries, etc.). The harness counts every call to `api.query_val_accuracy` and will answer at most `K = 30`.
 - Hard-coding known good architectures from NAS-Bench-201 literature.
 
 ## Baselines (paper-cited reference implementations, all under the same K = 30 budget)
@@ -38,5 +38,5 @@ What does **not** count:
 | Name | Strategy |
 |------|----------|
 | `random_search` | Uniform sampling over valid architectures. |
-| `rea` | Regularized Evolution (Real, Aggarwal, Huang, and Le, AAAI 2019; arXiv:1802.01548) with tournament selection (paper-default `S = 10`, `population_size = 20`) and 1-edge mutation. |
-| `bananas` | Predictor-guided: MLP ensemble over path encodings, pick candidate with highest predicted val_acc (White, Neiswanger, and Savani, AAAI 2021; arXiv:1910.11858). Paper-default 5-MLP ensemble, 100 mutation candidates per acquisition. |
+| `rea` | Regularized Evolution (Real, Aggarwal, Huang, and Le, AAAI 2019; arXiv:1802.01548) with tournament selection (`S = 3`, `population_size = 10`) and 1-edge mutation. |
+| `bananas` | Predictor-guided: MLP ensemble over path encodings, pick candidate with highest predicted val_acc (White, Neiswanger, and Savani, AAAI 2021; arXiv:1910.11858). The reference uses a 5-MLP ensemble and 500 random candidates per acquisition. |

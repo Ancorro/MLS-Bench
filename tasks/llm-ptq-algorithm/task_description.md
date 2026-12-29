@@ -142,8 +142,10 @@ generalizability:
   setting with only 8 levels
 - `ptq-7b-int4-g64`: INT4 with group size 64 — finer granularity setting
 
-Primary metric: `wikitext2_ppl` — WikiText-2 perplexity after
+The score gives equal weight to the normalized values of both metrics in each setting and takes the geometric mean across settings.
+
+- `wikitext2_ppl` — WikiText-2 perplexity after
 quantization (lower is better).
-Secondary metric: `degradation` — perplexity increase over FP16 baseline
+- `degradation` — perplexity increase over FP16 baseline
 (lower is better).
 Calibration: 128 sequences from WikiText-2 training set, 2048 tokens each.

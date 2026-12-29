@@ -12,6 +12,8 @@ The default attention in this task is the standard scaled-dot-product causal mul
 These two ideas are also commonly combined ("RoPE + QK-Norm").
 
 ## What you can modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 The `CausalSelfAttention` class in `nanoGPT/custom_pretrain.py` (the editable region around the attention block), including:
 
 - Position encoding scheme (the default uses learned absolute position embeddings via `wpe`).
@@ -23,12 +25,12 @@ If your attention mechanism implements its own position encoding (replacing the 
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (Penedo et al., 2024, arXiv:2406.17557; HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens (D = 20 N, Chinchilla-optimal for 355M).
-- **Training**: 13,535 iterations, micro-batch 64, gradient accumulation 8, 2-GPU DDP.
-- Optimizer, schedule, dataset, tokenizer, training loop, and evaluation scripts are fixed.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens (D = 20 N, Chinchilla-optimal for 355M).
+- **Training**: Steps 0 through 13,535 inclusive (13,536 optimizer steps). The default uses 4 H100 GPUs with 32 sequences per GPU per micro-batch (`GRAD_ACCUM=16`). The H200 profile uses 2 GPUs with 64 sequences each (`GRAD_ACCUM=8`). The loop divides `GRAD_ACCUM` by the GPU count, giving 4 micro-batches per GPU and 512 sequences per update in either profile.
+- Optimizer and schedule implementations, dataset, tokenizer, training loop, and evaluation scripts are fixed.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on a held-out FineWeb shard (lower is better).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better).
 - **Perplexity** — WikiText-2 and LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better) via the LM Evaluation Harness.
 

@@ -41,7 +41,7 @@ Trained and evaluated on three settings with 100x compression (`compress_ratio =
 - **VGG-11-BN / CIFAR-100** (~9.8M params): larger model, harder 100-class problem.
 - **ResNet-56 / CIFAR-10** (~0.85M params): deeper model, tests scalability.
 
-Metric: **best test accuracy** (higher is better). All settings use SGD with momentum, cosine LR schedule, and 200 training epochs.
+Each setting gives equal weight to **best test accuracy** (higher is better) and **test loss** (lower is better). All settings use SGD with momentum, cosine LR schedule, and 200 training epochs.
 
 ## Baselines (paper-cited reference implementations, each sized to the budget)
 - **topk_ef** — Top-K sparsification with error feedback (Stich et al., "Sparsified SGD with Memory", NeurIPS 2018; Karimireddy et al., "Error Feedback Fixes SignSGD and Other Gradient Compression Schemes", ICML 2019; arXiv:1901.09847). Sends the largest-magnitude entries as float32 values at Elias-gamma coded positions (about 0.65% of the entries at this budget).

@@ -50,7 +50,7 @@ class PLABatch:
     inter_batch: Tensor        # [total_l2p_edges] graph assignment for inter edges
 
     # Target
-    labels: Tensor             # [B] binding affinity (-logKd/Ki)
+    labels: Tensor             # [B] binding affinity (-logKd/Ki) during training, zeros during evaluation
 ```
 
 ## Atom Features (35 dimensions)

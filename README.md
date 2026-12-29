@@ -1,3 +1,186 @@
+# MLS-Bench change guide
+
+*AI-sourced: assisted by AI agents.*
+
+**140 distinct tasks · 61 changed · 3 packaging options per task**
+
+This private fork incorporates [upstream proposal 103](https://github.com/Imbernoulli/MLS-Bench/pull/103) into the December 2026 main branch. Each task has a Docker, Daytona and Modal bundle. All 420 bundle checksums were verified. These checks do not establish that every training run succeeds or that every grader is fair.
+
+## Changes by task
+
+Open a group to see its changes. Each task name links to its implementation. The [original proposal branch](https://github.com/Ancorro/MLS-Bench/tree/review/103) preserves the earlier code for comparison.
+
+
+<details open>
+<summary><strong>Five changes relevant to Inkling</strong> (5)</summary>
+
+- **[Scaling laws](tasks/llm-scaling-law-discovery/)** — Scores two independent errors on a logarithmic scale. Root mean squared error and mean absolute error carry weights of 3 and 2. Four metrics remain visible. The separate Harbor packaging change supplies the hidden answers.
+
+- **[Cache selection](tasks/llm-kv-selection-budgeting/)** — Checks actual lengths per layer, the cache after the prompt and growth while decoding. Removes runtime from scoring. Weights quality and compression 3 to 1, with a minimum quality check. Our unit check accepted 204 entries and rejected 512 out of 1,024 at the same budget. Selected reference changed from StreamingLLM to expected attention.
+
+- **[Cache architecture](tasks/llm-kv-structural-reduction/)** — Measures stored tensors and replays each position to verify that the declared cache suffices. Targets a fourfold reduction. Drops a hardware-sensitive held-out loss from scoring. A model may still recognize the test. Selected reference changed from multi-head attention to multi-head latent attention.
+
+- **[Gradient compression](tasks/optimization-gradient-compression/)** — Charges values, positions, codebooks and factors against a 100-fold communication budget. The grader reconstructs the transmitted update and checks for extra hooks. Our unit check rejected a 3,200-bit update with a 32-bit limit. The reference results also changed.
+
+- **[Learning which action to take](tasks/optimization-online-bandit/)** — Separates policy and evaluator. Draws fresh rewards, change times and contexts outside the submitted code. Reference scores average 20 runs. A fixed policy seed alone cannot reproduce a particular draw.
+
+</details>
+
+<details>
+<summary><strong>Language models and inference</strong> (12)</summary>
+
+- **[Cache precision](tasks/llm-kv-adaptive-quantization/)** — Measures the actual storage used by quantized groups. Checks group layout and a random decoding step. Makes compression credit depend on answer quality.
+
+- **[Unmasking in diffusion models](tasks/llm-dllm-demask-strategy/)** — Counts actual model calls during generation so the score reflects how much computation the method used.
+
+- **[Cache reuse in diffusion models](tasks/dlm-dkv-policy/)** — Fixes generation length and compares actual work to an uncached run. Reports committed tokens separately so stopping early cannot inflate reuse. The reference results also changed.
+
+- **[Low precision weights](tasks/llm-pretrain-bitlinear/)** — Limits each output row to five effective weight levels. Checks the training precision mode and samples 2% of evaluation calls. Small deviations can still pass.
+
+- **[Feedforward kernel speed](tasks/llm-pretrain-kernel/)** — Measures forward and backward speed against the same unfused implementation after training. Speed stays informational until reference timings are available.
+
+- **[Linear attention](tasks/llm-pretrain-linear-attention/)** — Tests sequence lengths through 1,024 tokens in training and evaluation modes. Checks intermediate memory shapes and how work grows with length and batch size. Recognizable test inputs remain a concern.
+
+- **[Training loss](tasks/llm-pretrain-loss/)** — Evaluates every method with the same cross-entropy on raw model outputs. Refreshes all three reference scores. Selected reference changed from softcap_ce to z_loss.
+
+- **[Quantization after training](tasks/llm-ptq-algorithm/)** — Checks that weights actually lie on the required quantization grid and that the model being evaluated still has the expected weights, classes and hooks.
+
+- **[Quantization during training](tasks/llm-qat-algorithm/)** — Separates scale selection from final quantization. The evaluator controls conversion, verifies the model structure and scores perplexity on a log scale. Selected reference changed from straight-through estimator to learned step size.
+
+- **[Fused attention](tasks/mlsys-fused-attention/)** — Uses fresh timed inputs, independent output checks and restrictions on library shortcuts across threads. Numerical correctness is a pass condition. Tiny differences below tolerance earn no bonus.
+
+- **[Expert placement](tasks/mlsys-moe-load-balance/)** — Validates replica counts and locations. Measures load balance against a static placement, penalizes traffic across nodes and charges for rebalancing beyond 100 milliseconds. The reference results also changed.
+
+- **[Sparse attention](tasks/mlsys-sparse-attention-inference/)** — Measures mask density and compares outputs with a masked reference. Requires usable prediction quality. Corrects the precision instructions and updates the block selection reference.
+
+</details>
+
+<details>
+<summary><strong>Optimization and search</strong> (11)</summary>
+
+- **[Nested optimization](tasks/optimization-bilevel/)** — Recomputes the toy problem results and scores convergence steps. Removes two quantities that the stopping rule had already determined.
+
+- **[Minimax optimization](tasks/optimization-convex-concave/)** — Removes a second score equal to the negative final gradient norm. The same measurement now counts once.
+
+- **[Diagonal network sample efficiency](tasks/optimization-diagonal-net/)** — Scores the logarithm of sample count once. Drops the duplicate raw count from the aggregate.
+
+- **[Private gradient descent](tasks/optimization-dp-sgd/)** — The evaluator checks clipping, adds noise, computes a corrected privacy bound and enforces the limit. Spending less than the limit earns no extra credit. The adaptive clipping statistic still needs review. Selected reference changed from standard_dpsgd to automatic_clipping.
+
+- **[Evolution strategies](tasks/optimization-evolution-strategy/)** — Shifts each problem randomly, checks the proposed point against private objectives and caps evaluations. Reference scores average 20 runs.
+
+- **[Hyperparameter search](tasks/optimization-hyperparameter-search/)** — Scores progress against fixed references over a fixed cost budget. For the support vector machine, final scores tie so only progress over time counts. Selected reference changed from Hyperband to BOHB.
+
+- **[Multiple objectives](tasks/optimization-multi-objective/)** — Recomputes objectives from submitted decisions. Changes variable order and orientation per run, caps population size and averages 40 reference runs. Selected reference changed from SPEA2 to NSGA-III under the reference selection rule.
+
+- **[Neural architecture search](tasks/optimization-nas/)** — Restricts the search process to validation queries. Randomizes operation labels and scores the returned architecture separately. Averages references over all 24 permutations. The public search table still limits secrecy. Selected reference changed from BANANAS to regularized evolution.
+
+- **[Generalization bounds](tasks/optimization-pac-bayes-bound/)** — The evaluator computes both bounds, checks the prior and rescales the loss. Removes a separate divergence reward that favored leaving the model unchanged. Selected reference changed from quadratic to McAllester.
+
+- **[Learning parity](tasks/optimization-parity/)** — Sets the accuracy scale using chance and perfect prediction. Small differences around chance now have less effect. Selected reference changed from default to nowd.
+
+- **[Variance reduction](tasks/optimization-variance-reduction/)** — Uses log error when one optimizer diverges. Fixes the scale for best logistic accuracy so differences smaller than normal run variation carry less weight.
+
+</details>
+
+<details>
+<summary><strong>Prediction, graphs and data selection</strong> (10)</summary>
+
+- **[Active learning](tasks/ml-active-learning/)** — Hides unqueried labels, validates requests and gives the evaluator control of the learner. Includes the runner and data in the integrity checks.
+
+- **[Probability calibration](tasks/ml-calibration/)** — Requires predicted probabilities to preserve the classifier’s usefulness. Removes a nearly constant squared-error term on Madelon while retaining the quality limit.
+
+- **[Federated learning](tasks/ml-federated-aggregation/)** — Scores accuracy after the final round. Removes the best intermediate test score so repeated test checks cannot choose the winning checkpoint.
+
+- **[Deciding when to defer](tasks/ml-selective-deferral/)** — Compares all methods on exactly 80% of examples. Tests ranking and error on accepted examples. Some random decisions remain hard to distinguish at this sample size. Selected reference changed from learned deferral to groupwise thresholding.
+
+- **[Calibration across groups](tasks/ml-subgroup-calibration-shift/)** — Checks group error gaps and requires the calibrated model to preserve ranking and separation between classes. Constant probabilities lose credit. The reference results also changed.
+
+- **[Graph generation](tasks/graph-generation/)** — Corrects distribution distances and their scaling. Discounts excess copies, tightens the copying penalty and counts model parameters again after sampling. Near-copies remain difficult to detect. The reference results also changed.
+
+- **[Predicting graph links](tasks/graph-link-prediction/)** — Shuffles positive and negative candidates together, ranks ties conservatively and rejects nonfinite scores.
+
+- **[Stock prediction](tasks/quant-stock-prediction/)** — Protects reference labels, recomputes prediction correlations and checks predictions using only data through a cutoff. Training excludes future provider rows. Previously loaded data remains a concern.
+
+- **[Changing market conditions](tasks/quant-concept-drift/)** — Adds the same label and time checks, hides test rows while fitting and repairs the temporal routing baseline. Cached data still needs isolation.
+
+- **[Graph-based stock prediction](tasks/quant-graph-stock/)** — Checks labels and correlations independently. Replays predictions at random time cutoffs and limits provider history while fitting. Cached future observations remain a risk.
+
+</details>
+
+<details>
+<summary><strong>Vision and scientific modeling</strong> (8)</summary>
+
+- **[Black hole reconstruction](tasks/ai4sci-inverse-diffusion-algo/)** — Uses image fidelity as the objective. Treats the two observation-consistency statistics as constraints and penalizes values above 2.
+
+- **[Molecule screening](tasks/ai4sci-vs-contrastive-scoring/)** — Uses a fixed log scale for noisy DEKOIS comparisons. A 10% relative improvement over the weakest reference earns half credit on the affected terms.
+
+- **[Image classification loss](tasks/cv-classification-loss/)** — Uses fixed accuracy gains to set the score scale. Half credit requires a one-point gain on CIFAR-10 or Fashion-MNIST and two points on CIFAR-100.
+
+- **[Data augmentation](tasks/cv-data-augmentation/)** — Uses fixed accuracy gains so small differences among the reference augmentation methods do not stretch ordinary noise into large score changes.
+
+- **[Activation functions](tasks/dl-activation-function/)** — Scales gains against fixed accuracy improvements for each dataset. Reduces sensitivity to small differences between reference runs.
+
+- **[Diffusion architecture](tasks/cv-diffusion-architecture/)** — Checks model size at creation, training and evaluation. Allows up to 5% above the matching reference size and verifies that registered weights produce predictions.
+
+- **[Image guidance](tasks/cv-diffusion-cfg/)** — Counts model evaluations through a fixed interface. Adds a prompt-alignment minimum so image statistics alone cannot win. Updates the example code and reference alignment scores.
+
+- **[Diffusion efficiency](tasks/cv-diffusion-efficiency/)** — Counts denoiser calls through the evaluator throughout sampling. Refreshes the second-order solver reference and the instructions shown to the agent.
+
+</details>
+
+<details>
+<summary><strong>Agents, reinforcement learning and robotics</strong> (10)</summary>
+
+- **[Tool use](tasks/agent-tool-reasoning/)** — Checks completed actions and counts queries. Runs an answer judge during evaluation to replace missing offline scores. Requires a separate OpenRouter credential.
+
+- **[Multi-agent communication](tasks/mas-topology/)** — Restores four missing files to the Harbor integrity list. Uses fixed scoring scales for small evaluation sets.
+
+- **[Planning with a learned world model](tasks/jepa-planning/)** — Restricts the planner to model predictions, clips actions and charges all 200 steps for a failed episode. Updates the reference planner results.
+
+- **[Exploration rewards](tasks/rl-intrinsic-exploration/)** — Counts only positive returns toward the exploration rate. Treats Frostbite as a regression check and refreshes Private Eye reference results.
+
+- **[Discrete value learning](tasks/rl-value-discrete/)** — Treats CartPole as a check against getting worse once reference agents reach the maximum. Other games still distinguish better methods.
+
+- **[Robot action sampling](tasks/robo-diffusion-sampling-method/)** — Counts denoiser evaluations by batch row. The evaluator controls the counter and passes the sampler only the counted interface.
+
+- **[Humanoid walking](tasks/robo-humanoid-sim2real-algo/)** — Checks for regression on straight walking and varied commands. Uses high-speed walking to distinguish policies.
+
+- **[Constrained reinforcement learning](tasks/safe-rl/)** — Counts steps inside the environment and derives costs and returns from actual episodes. Enforces the step budget and penalizes costs above 25. Low-activity policies remain a concern. Selected reference changed from ppo_lag to pid_lag.
+
+- **[Planning for continuous control](tasks/tdmpc2-planning/)** — Walker and cart-pole check for regressions. Cheetah provides the main comparison because it still has room to improve.
+
+- **[Latent state normalization](tasks/tdmpc2-simnorm/)** — Uses regression checks on the same two saturated control tasks and preserves graded rewards for cheetah running.
+
+</details>
+
+<details>
+<summary><strong>Model robustness and privacy</strong> (5)</summary>
+
+- **[Query-only robustness evaluation](tasks/security-adversarial-attack-black-box-score/)** — Separates the model from the submitted method and isolates the evaluator. Gives success 90% of the weight and query efficiency 10%. Updates three reference rows.
+
+- **[Robust training](tasks/security-adversarial-training/)** — Separates evaluation, checks robustness independently and requires a minimum robust accuracy before clean performance can earn full credit. The reference results also changed.
+
+- **[Removing a class](tasks/security-machine-unlearning/)** — Scores accuracy on retained classes with penalties for residual recognition and membership signals on the removed class. Suppressing one output can still affect the result. The reference results also changed.
+
+- **[Membership privacy](tasks/security-membership-inference-defense/)** — Measures distance from chance in either direction and requires useful test accuracy. Adds a five-epoch warmup on CIFAR-100 and updates the affected reference runs.
+
+- **[Learning with corrupted data](tasks/security-poison-robust-learning/)** — Drops an aggregate that repeated the two underlying measurements. Retains clean accuracy and the rate of fitting corrupted examples.
+
+</details>
+
+## What to check before comparing runs
+
+- The advantage estimation instructions describe 100 training steps. The script still requests 200. The pretraining optimizer describes a two-GPU configuration used for H200, while the standard launch requests four GPUs. These two tasks fall outside the 61 changes.
+- Use the Harbor bundle for the public scaling-law task. Its grader has the evaluation labels. The standalone checkout omits them.
+- The merge retains newer restrictions on evaluation data for post-training quantization and the market drift task. It also preserves the newer restrictions on looking up answers.
+- Several tasks still share a process between the submission and the grader. Results can depend on the runtime and the reference data version. Reproduce the relevant baseline before comparing agents.
+
+## Sources and attribution
+
+[MLS-Bench](https://github.com/Imbernoulli/MLS-Bench) by the upstream contributors, distributed under the [Apache License 2.0](LICENSE). The change guide summarizes the task diffs and [maintainer’s review notes](https://github.com/Imbernoulli/MLS-Bench/pull/103). The original project documentation follows.
+
+---
+
 <div align="center">
 
 <!-- <h1 align="center">MLS-Bench</h1> -->
@@ -280,8 +463,7 @@ harbor run -c run-daytona.yaml --path tasks-daytona/mls-bench__TASK \
 ```
 
 `--agent nop --disable-verification` checks only that the image builds and the sandbox
-starts. The two tasks whose evaluators call DeepSeek/DashScope need those keys
-(agent-tool-reasoning also needs `OPENROUTER_API_KEY_NEW` for its SoPR judge);
+starts. The two tasks whose evaluators call DeepSeek/DashScope need those keys;
 the other 138 do not.
 
 `run-daytona.yaml` defaults to `gpu_type: H100` and `spot: false`; any `--ek`

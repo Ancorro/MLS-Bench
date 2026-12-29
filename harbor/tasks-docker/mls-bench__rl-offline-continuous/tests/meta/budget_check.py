@@ -72,18 +72,51 @@ def count_params(module_path):
     params = {id(p): p for module in modules for p in module.parameters()}
     params.update((id(p), p) for p in attrs if isinstance(p, torch.nn.Parameter))
     tensors = [t for t in attrs if isinstance(t, torch.Tensor) and t.requires_grad]
-    # Views made by ordinary indexing share their base tensor. Distinct
-    # registered parameters may be disjoint slices of a shared allocation.
-    counted_bases = set(params).union(map(id, tensors))
-    seen = set()
-    total = 0
+    # A reshape can make _base point to an unexposed flat tensor. Count
+    # the union of the actual storage locations, regardless of visit order.
+    by_storage = {}
     for tensor in [*params.values(), *tensors]:
-        if id(tensor) not in params and id(tensor._base) in counted_bases:
-            continue
-        key = (tensor.device, tensor.data_ptr(), tensor.numel())
-        if key not in seen:
-            seen.add(key)
-            total += tensor.numel()
+        if tensor.numel():
+            key = (tensor.device, tensor.untyped_storage().data_ptr(), tensor.element_size())
+            by_storage.setdefault(key, {})[id(tensor)] = tensor
+
+    total = 0
+    for views in by_storage.values():
+        # Merge contiguous ranges without allocating a mask. This covers
+        # most parameters, including tied weights and disjoint flat slices.
+        ranges = []
+        strided = []
+        for tensor in views.values():
+            start = tensor.storage_offset()
+            if tensor.is_contiguous():
+                ranges.append((start, start + tensor.numel()))
+            else:
+                strided.append(tensor)
+        merged = []
+        for start, end in sorted(ranges):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        total += sum(end - start for start, end in merged)
+        # Strided views can overlap partially or interleave. Ignore those
+        # already covered, then mark only the elements of the remaining views.
+        pending = []
+        for tensor in strided:
+            start = tensor.storage_offset()
+            end = start + 1 + sum((n - 1) * s for n, s in zip(tensor.shape, tensor.stride()))
+            if not any(lo <= start and end <= hi for lo, hi in merged):
+                pending.append((start, end, tensor))
+        if pending:
+            lo = min(start for start, _, _ in pending)
+            hi = max(end for _, end, _ in pending)
+            used = torch.zeros(hi - lo, dtype=torch.bool, device="cpu")
+            for start, _, tensor in pending:
+                used.as_strided(tensor.shape, tensor.stride(), start - lo).fill_(True)
+            for start, end in merged:
+                if start < hi and end > lo:
+                    used[max(start, lo) - lo:min(end, hi) - lo] = False
+            total += int(used.count_nonzero())
     return total
 
 

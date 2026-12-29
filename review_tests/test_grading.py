@@ -57,6 +57,15 @@ class ParameterBudget(unittest.TestCase):
                 algo.z_scalar = algo.matrix[0, 0]
                 algo.z_row = algo.matrix[1]
                 self.assertEqual(check.count_params("example"), 16)
+                matrix = torch.arange(16.).reshape(4, 4).requires_grad_()
+                algo = types.SimpleNamespace(matrix=matrix, first=matrix[0, 0], row=matrix[1])
+                self.assertEqual(check.count_params("example"), 16)
+                algo = types.SimpleNamespace(matrix=matrix, transpose=matrix.T, lower=matrix[1:])
+                self.assertEqual(check.count_params("example"), 16)
+                algo = types.SimpleNamespace(left=matrix[:, :2], right=matrix[:, 1:3])
+                self.assertEqual(check.count_params("example"), 12)
+                algo = types.SimpleNamespace(left=matrix[:, ::2], right=matrix[:, 1::2])
+                self.assertEqual(check.count_params("example"), 16)
                 # Two separate registered parameters can share a storage allocation.
                 raw = torch.zeros(8)
                 algo = types.SimpleNamespace(left=torch.nn.Parameter(raw[:4]),

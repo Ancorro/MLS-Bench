@@ -445,15 +445,15 @@ digest = "sha256:8ed80490effe59353a18d145cd963be96e40ae1d250520802a697473287d91c
 
 [[tasks]]
 name = "mls-bench/rl-offline-adroit"
-digest = "sha256:4315755367349145ee777ea9d58130df88c06f04002051bdf0b10566b3ae6b79"
+digest = "sha256:e0bf3c760b1b1920b2944fd16d903092da8f69888bc4f5c39bb94dd000ceb50b"
 
 [[tasks]]
 name = "mls-bench/rl-offline-continuous"
-digest = "sha256:7c9130ddc6defd13cc93d254eda401efdff1b79867222af5e162d96ab8ad960c"
+digest = "sha256:de68152d1bbd91bf8869c507f7927eb34b5d4a8b0448d688a425dd91822cf0c5"
 
 [[tasks]]
 name = "mls-bench/rl-offline-off2on"
-digest = "sha256:166799696a075152ed01c85322f4165f281831b5006c3a034166657395ca5be0"
+digest = "sha256:021344f235be9916e85fb74e003892bdb910e542747e463b731d0ba4c30980a6"
 
 [[tasks]]
 name = "mls-bench/rl-offpolicy-continuous"

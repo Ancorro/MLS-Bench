@@ -31,6 +31,9 @@ Evaluated on three D4RL MuJoCo environments:
 2. **walker2d-medium-v2**
 3. **halfcheetah-medium-v2**
 
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
+
 Metrics: `normalized_score` (D4RL return) and `sampling_steps` (NFE per inference call).
 
 ### Score formula
@@ -54,6 +57,12 @@ NFE penalty cheat-sheet:
 Task score is the geometric mean of the three env scores. At equal quality, reducing NFE improves the score down to 10 evaluations. At 10 or fewer, the multiplier stays at 1.
 
 ## Baselines
+
+The historical leaderboard rows (`default`, `ddim`, `dpm_solver`) predate the terminal reward correction.
+Their score calibration is provisional. Re-evaluate all three environments
+from matching checkpoints before comparing corrected returns. Aggregate
+scores alone cannot recover the missing terminal rewards.
+Record the measured denoiser counts in the same runs.
 
 ### default
 DDPM sampling with 100 steps — standard but slow. This is the unmodified

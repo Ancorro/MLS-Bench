@@ -15,6 +15,6 @@ rc=$?
 # Fixed MLP-kernel throughput benchmark (mlp_speedup = t_reference / t_submission,
 # unfused PyTorch GELU MLP vs the submitted fused_mlp_forward, same GPU).
 if [ "${rc}" -eq 0 ]; then
-    python3 "$(dirname "${BASH_SOURCE[0]}")/mlp_bench.py" --source custom_pretrain.py
+    exec python3 "$(dirname "${BASH_SOURCE[0]}")/mlp_bench.py" --source custom_pretrain.py
 fi
 exit "${rc}"

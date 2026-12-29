@@ -5,7 +5,15 @@ use sigmoid normalization rather than a finite bound. Each MuJoCo environment
 is a separate setting and the task score is their geometric mean, so a guidance
 method must transfer across hopper, walker2d, and halfcheetah.
 """
+import warnings
+
 from mlsbench.scoring.dsl import *
+
+warnings.warn(
+    "robo-diffusion-guidance scores are provisional. "
+    "Reference returns predate terminal reward accounting. Re-evaluate all three environments.",
+    RuntimeWarning,
+)
 
 term("hopper_quality",
     col("hopper_normalized_score").higher().id()

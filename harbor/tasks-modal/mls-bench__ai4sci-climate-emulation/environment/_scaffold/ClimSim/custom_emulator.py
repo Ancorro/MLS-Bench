@@ -8,12 +8,12 @@ Output: 368-dim sub-grid physics tendencies
 import math
 import os
 import time
-from dataclasses import dataclass
 
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.nn import functional as F
+from torch.nn.functional import mse_loss as _fixed_mse
 from torch.utils.data import Dataset, DataLoader, Subset
 
 # ============================================================================
@@ -238,8 +238,8 @@ def _main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate,
                                   weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs)
-    criterion = nn.MSELoss()
 
+    # Call the fixed mean squared error directly for both training and validation.
     # ── Training Loop (early stopping uses VAL only — test stays held-out) ──
     # Select the checkpoint by validation LOSS (smooth MSE), matching the
     # ClimSim reference (which early-stops on val_loss). The per-dimension
@@ -261,7 +261,7 @@ def _main():
             inputs, targets = inputs.to(device), targets.to(device)
             optimizer.zero_grad()
             predictions = model(inputs)
-            loss = criterion(predictions, targets)
+            loss = _fixed_mse(predictions, targets)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -281,7 +281,7 @@ def _main():
                 for inputs, targets in val_loader:
                     inputs, targets = inputs.to(device), targets.to(device)
                     predictions = model(inputs)
-                    val_loss += criterion(predictions, targets).item()
+                    val_loss += _fixed_mse(predictions, targets).item()
                     all_preds.append(predictions)
                     all_targets.append(targets)
                     n_val += 1

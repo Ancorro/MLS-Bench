@@ -24,7 +24,7 @@ Toy metrics are computed by the driver from the `x` and `y` that `algorithm` ret
 
 For hyper-cleaning mode, `grad_fns` provides `outer_grad`, `inner_grad`, `inner_val`, and `init_state`, exposing first-order information for the validation loss, weighted training loss, and initial state.
 
-In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. On the first call and every `eval_interval` calls thereafter, the driver scores `state["x"]` (one weight per training example) and the lower-level parameters, taken from `state["model"]` or, if set, from each entry of `state["params_history"]` and run through the fixed architecture.
+In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. On the first call and every `eval_interval` calls thereafter, the driver recomputes validation accuracy with the fixed architecture using the parameters of `state["model"]` or, if set, each entry of `state["params_history"]`. Across all these candidates it keeps the highest validation accuracy, breaking ties by earliest call and then earliest history entry. After the run it evaluates the test split once on that classifier and scores the corresponding `state["x"]` (one weight per training example) against the clean mask.
 
 The fixed scaffold also exposes reference helpers `run_v_pbgd(...)`, `run_g_pbgd(...)`, and `run_rhg_family(...)`. You may call them, wrap them, or implement your own update logic on top of the provided state and gradients.
 
@@ -41,7 +41,7 @@ The driver, dataset split, pollution protocol, metrics, and model architectures 
 - MNIST split: 5000 train / 5000 validation / 10000 test.
 - Label-pollution rate: 50% (per the official code).
 - Models: linear classifier and 2-layer MLP (`784 -> 300 -> 10`, sigmoid hidden layer).
-- The score equally weights `test_accuracy`, `f1_score`, cleaner precision and recall at the evaluation with best test accuracy (higher is better). Runtime is diagnostic.
+- The score equally weights `test_accuracy`, `f1_score`, cleaner precision and recall at the checkpoint selected by validation accuracy (higher is better). Runtime is diagnostic.
 
 ## Reference Files (read-only)
 - `penalized-bilevel-gradient-descent/V-PBGD/toy/toy.py`

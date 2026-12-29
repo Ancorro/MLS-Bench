@@ -42,12 +42,21 @@ You will be evaluated on three D4RL (Fu et al., 2020, arXiv:2004.07219) MuJoCo e
 2. **walker2d-medium-v2**
 3. **halfcheetah-medium-v2**
 
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
+
 Primary metric:
 - **Normalized Score**: D4RL normalized score (higher is better), reported per env. The task aggregator is the geometric mean across the three envs.
 
 Reported in the leaderboard alongside the per-env training wall-clock.
 
 ## Baselines
+
+The historical leaderboard rows (`default`, `cfg`, `no_guidance`, `decision_diffuser`) predate the terminal reward correction.
+Their score calibration is provisional. Re-evaluate all three environments
+from matching checkpoints before comparing corrected returns. Aggregate
+scores alone cannot recover the missing terminal rewards.
+
 Four baselines are provided in `edits/`:
 
 ### 1. `default` — Diffuser (Classifier Guidance, CG)

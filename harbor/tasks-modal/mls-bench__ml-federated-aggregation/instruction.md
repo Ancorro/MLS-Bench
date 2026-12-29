@@ -46,6 +46,8 @@ class Strategy:
 Every round the harness calls `select_clients`, then `client_local_train` once per selected client, then `aggregate` on the collected updates. The three hooks have working defaults (uniform random selection, plain SGD, sample-weighted averaging), so override only what your method changes; `select_clients` is expected to return `num_to_select` distinct indices. Everything outside the class — models, data loading and partitioning, `_default_client_sgd`, the round loop, and evaluation — is read-only.
 
 ## Fixed Pipeline
+
+Accuracy and mean loss count one target per image for classification and one per predicted character for sequences.
 The federated simulation pipeline (number of communication rounds, client
 population, datasets, non-IID partitioning, models, and evaluation) is fixed by
 the harness and not editable. Two budgets are passed to the strategy as the
@@ -412,7 +414,7 @@ stay unchanged.
    326:             total_correct += (preds == targets).sum().item()
    327:             total_samples += targets.size(0)
    328: 
-   329:         total_loss += loss.item() * inputs.size(0)
+   329:         total_loss += loss.item() * targets.numel()
    330: 
    331:     avg_loss = total_loss / max(total_samples, 1)
    332:     accuracy = total_correct / max(total_samples, 1)

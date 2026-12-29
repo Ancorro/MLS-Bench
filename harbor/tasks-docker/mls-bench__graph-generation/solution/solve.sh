@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for graph-generation
+# Oracle solution: applies a reference pending recalibration for graph-generation
 # (digress) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

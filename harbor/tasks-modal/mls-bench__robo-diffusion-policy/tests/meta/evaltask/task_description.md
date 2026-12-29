@@ -29,9 +29,17 @@ Evaluated on three D4RL MuJoCo environments:
 2. **walker2d-medium-v2**
 3. **halfcheetah-medium-v2**
 
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
+
 The evaluator reports `normalized_score` and `episode_reward`. Only `normalized_score` is scored. Final scores use a geometric mean over the three environment-specific normalized-score terms.
 
 ## Baselines
+
+The historical leaderboard rows (`default`, `idql`, `diffusion_policy`) predate the terminal reward correction.
+Their score calibration is provisional. Re-evaluate all three environments
+from matching checkpoints before comparing corrected returns. Aggregate
+scores alone cannot recover the missing terminal rewards.
 
 ### default — Diffusion Q-Learning (DQL)
 The unmodified template ports CleanDiffuser's `dql_d4rl_mujoco.py` line-for-line: diffusion actor + twin Q critic, BC + Q loss. Reference: Wang, Hunt, Zhou, "Diffusion Policies as an Expressive Policy Class for Offline Reinforcement Learning", ICLR 2023 (arXiv:2208.06193).

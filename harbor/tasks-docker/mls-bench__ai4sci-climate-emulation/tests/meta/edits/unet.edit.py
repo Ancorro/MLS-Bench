@@ -10,7 +10,7 @@ Faithful to the ClimsimUnet of Hu, Subramaniam, Kuang et al.
   - U-Net skip connections between encoder and decoder
   - a multi-head self-attention block at the bottleneck (the shipped ClimsimUnet
     in online_testing/baseline_models/Unet_v4 has a bottleneck attention block)
-  - Huber loss with delta = 1 (injected; the trainer's MSELoss is replaced)
+  - Uses the scaffold's fixed mean squared error in training and validation
   - ~13M parameters in the reference
 
 I/O adapted to this task's 556-dim input / 368-dim output. Optimizer/LR/batch/
@@ -136,17 +136,6 @@ class Custom(nn.Module):
         # outputs are z-normalized (straddle zero) -> scalar head stays linear.
         y_sl = h[:, self.N_PROFILE_OUT:, :].mean(dim=2)         # [B, 8]
         return torch.cat([y_ml, y_sl], dim=1)
-
-
-# Reference trains with Huber loss (delta=1); replace the trainer's MSELoss with
-# a Huber loss. Use a proper subclass of the canonical MSELoss (not a lambda) so
-# that, if all baselines are imported into one process (e.g. budget_check.py),
-# a later baseline that subclasses nn.MSELoss still works.
-class _UNetHuberLoss(torch.nn.modules.loss.MSELoss):
-    def forward(self, pred, target):
-        return F.huber_loss(pred, target, delta=1.0)
-
-nn.MSELoss = _UNetHuberLoss
 """
 
 OPS = [

@@ -43,7 +43,7 @@ The `GraphGenerator` class in `custom_graphgen.py`. This class must implement:
    - `adj`: Tensor `[n_samples, max_nodes, max_nodes]` -- binary symmetric
      adjacency matrices, no self-loops.
    - `node_counts`: Tensor `[n_samples]` -- number of nodes per graph
-     (minimum 2).
+     (minimum 2). Pack active nodes first. All rows and columns beyond the node count must be zero.
 
 Input adjacency matrices are binary, symmetric, zero-diagonal, and padded to
 `max_nodes`. You may define helper classes/functions in the editable region.

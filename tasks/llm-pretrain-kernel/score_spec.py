@@ -1,19 +1,28 @@
 """Score spec for llm-pretrain-kernel.
 
-Reference baseline: relu_sq_torch (seed=mean)
+Reference baseline: relu_sq_torch (seed=42)
   val_loss=2.2736, wikitext2_ppl=42.81, lambada_ppl=67.05,
   arc_easy=55.43, hellaswag=33.84
 """
+import math
+from pathlib import Path
+
+from mlsbench.scoring.anchors import BaselineAnchors
 from mlsbench.scoring.dsl import *
 
-# gpt_345m.sh also reports mlp_speedup (fixed benchmark scripts/mlp_bench.py:
-# t_unfused_reference / t_submission for the MLP forward+backward on one GPU).
-# It is not scored yet: the baselines have no mlp_speedup anchors, and an
-# objective term without anchors zeroes the gpt-345m setting. Once the three
-# baselines' mlp_speedup is measured on an idle GPU and added to
-# leaderboard.csv, add
-#   term("mlp_speedup", col("mlp_speedup_gpt-345m").higher().log().sigmoid())
-# with weight 1.0 in the gpt-345m setting.
+
+def speed_calibrated():
+    # Use the scorer's actual selected rows. Agent runs, partial coverage and
+    # failed benchmarks must never switch the objective or set the scale.
+    anchors = BaselineAnchors(Path(__file__).resolve().parent)
+    expected = {"baseline:relu_sq_torch", "baseline:triton_gelu",
+                "baseline:triton_relu_sq_fused"}
+    speed = anchors.get("mlp_speedup_gpt-345m")
+    return (set(anchors.baseline_names()) == expected
+            and speed is not None and len(speed.values) == len(expected)
+            and all(math.isfinite(x) and x > 0 for x in speed.values)
+            and speed.best > speed.worst)
+
 
 term("val_loss",
     col("val_loss_gpt-345m").lower().id()
@@ -43,11 +52,16 @@ term("winogrande",
     col("winogrande_lm-eval-345m").higher().id()
     .bounded_power(bound=100.0))
 
-setting("gpt-345m", weighted_mean(
+pretrain_terms = [
     ("val_loss", 2.0),
     ("wikitext2_ppl", 1.0),
     ("lambada_ppl", 1.0),
-))
+]
+if speed_calibrated():
+    term("mlp_speedup", col("mlp_speedup_gpt-345m").higher().log().sigmoid())
+    pretrain_terms.append(("mlp_speedup", 1.0))
+
+setting("gpt-345m", weighted_mean(*pretrain_terms))
 
 setting("lm-eval-345m", weighted_mean(
     ("arc_easy", 1.0),

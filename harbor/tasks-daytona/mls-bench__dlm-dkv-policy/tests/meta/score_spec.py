@@ -11,6 +11,8 @@ Once a policy satisfies the workload quality threshold, small benchmark noise
 or one-point accuracy differences are not rewarded. Throughput is normalized
 against the visible baseline envelope rather than a hard hardware range.
 """
+import warnings
+
 from mlsbench.scoring.dsl import *
 
 
@@ -54,10 +56,17 @@ def add_setting(
     )
 
 
-# Quality gates are calibrated from the current upstream-aligned rerun, not
-# stale pre-alignment rows. The math gate intentionally stays near the passing
-# baseline cluster; d2Cache's fixed-setting MATH drop is penalized rather than
-# hidden by lowering the threshold.
+# The four seed-42 rows (vanilla_uncached, dllm_cache, d2cache, elastic_cache)
+# predate nested-box extraction and numeric ARC choice relabeling. Only
+# aggregate scores survive here. Rescore original MATH-500 completions if
+# recovered, otherwise replay math. Replay lm-eval including speed and reuse
+# because the numeric prompts changed. Recheck both gates against all four
+# policies together. HumanEval is unchanged.
+warnings.warn(
+    "dlm-dkv-policy scores are provisional. Historical math and lm-eval "
+    "references need recalibration under the corrected evaluator.",
+    RuntimeWarning,
+)
 add_setting(
     "math",
     quality_target=35.0,

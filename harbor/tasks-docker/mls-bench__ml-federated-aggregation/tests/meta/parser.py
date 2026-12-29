@@ -9,7 +9,7 @@ Evaluation feedback: lines matching
     EVAL round=N test_loss=X test_accuracy=X elapsed=Xs
 
 Final metrics: lines matching
-    TEST_METRICS test_accuracy=X test_loss=X best_accuracy=X
+    TEST_METRICS test_accuracy=X test_loss=X best_accuracy=X loss_unit=per_target
 """
 
 import re
@@ -82,7 +82,7 @@ class Parser(OutputParser):
     def _parse_test_metrics(self, output: str, cmd_label: str) -> tuple[str, dict]:
         """Extract TEST_METRICS from final output.
 
-        Expected format: TEST_METRICS test_accuracy=X test_loss=X best_accuracy=X
+        Legacy Shakespeare logs used an incompatible loss scale.
         """
         metrics: dict = {}
         feedback = ""
@@ -90,6 +90,8 @@ class Parser(OutputParser):
         for line in output.splitlines():
             line = line.strip()
             if line.startswith("TEST_METRICS"):
+                if cmd_label == "shakespeare" and "loss_unit=per_target" not in line.split():
+                    return "Rejected Shakespeare metrics without per-target loss units.", {}
                 for match in re.finditer(r"(\w+)=([\d.eE+-]+)", line):
                     key, val = match.group(1), float(match.group(2))
                     metric_key = f"{key}_{cmd_label}"

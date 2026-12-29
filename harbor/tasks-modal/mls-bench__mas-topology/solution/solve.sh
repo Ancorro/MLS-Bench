@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for mas-topology
+# Oracle solution: applies a reference pending recalibration for mas-topology
 # (star) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

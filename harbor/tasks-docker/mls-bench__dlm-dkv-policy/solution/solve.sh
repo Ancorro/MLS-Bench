@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for dlm-dkv-policy
+# Oracle solution: applies a reference pending recalibration for dlm-dkv-policy
 # (elastic_cache) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

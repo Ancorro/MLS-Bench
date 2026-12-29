@@ -295,12 +295,12 @@ def karras_sample(
         **sampler_args,
     )
     if dist.get_rank() == 0:
-        print("nfe:", nfe)
+        print(f"ACTUAL_NFE: {_nfe_counter[0]} / EXPECTED_NFE: {_nfe_budget}")
 
     return (
         x_0.clamp(-1, 1),
         [x.clamp(-1, 1) for x in path],
-        nfe,
+        _nfe_counter[0],
         [x.clamp(-1, 1) for x in pred_x0],
         sigmas,
         noise,
@@ -459,9 +459,9 @@ def sample_dbim(
     # =================================================================================
     # 🚨 CRITICAL CONSTRAINTS - DO NOT IGNORE! 🚨
     # 1. Function Signature: You must NOT modify the function name, arguments, or return structure.
-    # 2. NFE Match (FATAL I/O ERROR): The framework uses the final returned `nfe` to locate
-    #    generated files (e.g., expecting `samples_..._nfe5.npz`). You MUST return
-    #    `nfe = len(ts) - 1` regardless of the internal call count.
+    # 2. Return the actual number of denoiser calls as `nfe`, including initialization.
+    #    The incoming schedule has four intervals. The limit is five calls per sample.
+    #    Changing the schedule does not change the limit. Call six raises NFE_BUDGET_EXCEEDED.
     # =================================================================================
     
     # TODO: Implement your novel sampling kernel here.

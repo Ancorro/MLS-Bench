@@ -326,7 +326,7 @@ def evaluate_global_model(model, test_set, loss_fn, device, batch_size=256):
             total_correct += (preds == targets).sum().item()
             total_samples += targets.size(0)
 
-        total_loss += loss.item() * inputs.size(0)
+        total_loss += loss.item() * targets.numel()
 
     avg_loss = total_loss / max(total_samples, 1)
     accuracy = total_correct / max(total_samples, 1)
@@ -499,7 +499,7 @@ def run_fl_simulation(args):
     global_model.load_state_dict(global_state)
     test_loss, test_acc = evaluate_global_model(global_model, test_set, loss_fn, device)
     print(f"TEST_METRICS test_accuracy={test_acc:.4f} test_loss={test_loss:.4f} "
-          f"best_accuracy={best_accuracy:.4f}", flush=True)
+          f"best_accuracy={best_accuracy:.4f} loss_unit=per_target", flush=True)
 
     # Save results
     os.makedirs(args.output_dir, exist_ok=True)
@@ -507,6 +507,7 @@ def run_fl_simulation(args):
         "dataset": args.dataset,
         "test_accuracy": test_acc,
         "test_loss": test_loss,
+        "loss_unit": "per_target",
         "best_accuracy": best_accuracy,
         "num_rounds": args.num_rounds,
         "seed": args.seed,

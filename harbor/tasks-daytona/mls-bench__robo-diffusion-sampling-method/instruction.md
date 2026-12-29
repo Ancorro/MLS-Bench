@@ -20,6 +20,9 @@ The setup builds on **CleanDiffuser** (Dong et al., NeurIPS 2024, arXiv:2406.095
 - `solver` and `sampling_steps` in `CleanDiffuser/configs/custom/mujoco/mujoco.yaml`, which drive the default implementation.
 
 ## What Is Fixed
+
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
 - The actor and critic architectures, the training objective and the training loop
 - `diffusion_steps`, training budgets, checkpoint selection, and EMA use
 - Candidate selection, the environments, seeds, and vectorized evaluation loop
@@ -362,9 +365,9 @@ Other files you may **read** for context (do not modify):
    289:         prior = torch.zeros((args.num_envs * args.num_candidates, act_dim), device=args.device)
    290:         for i in range(args.num_episodes):
    291: 
-   292:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   293: 
-   294:             while not np.all(cum_done) and t < 1000 + 1:
+   292:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   293:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   294:             for t in range(1, 1001):
    295:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    296:                 obs = obs.unsqueeze(1).repeat(1, args.num_candidates, 1).view(-1, obs_dim)
    297: 
@@ -394,11 +397,11 @@ Other files you may **read** for context (do not modify):
    321: 
    322:                 obs, rew, done, info = env_eval.step(sampled_act)
    323: 
-   324:                 t += 1
-   325:                 cum_done = done if cum_done is None else np.logical_or(cum_done, done)
-   326:                 ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-   327: 
-   328:                 if np.all(cum_done):
+   324:                 # Count the terminal transition before masking auto-reset episodes.
+   325:                 step_reward = np.where(active, rew, 0.0)
+   326:                 ep_reward += step_reward
+   327:                 active &= np.logical_not(done)
+   328:                 if not np.any(active):
    329:                     break
    330: 
    331:             episode_rewards.append(ep_reward)

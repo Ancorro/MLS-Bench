@@ -27,7 +27,7 @@ preserved.
 - `w_proj`: second linear weight `(n_embd, 4*n_embd)`
 - Returns: output tensor `(B*T, n_embd)`
 
-The MLP class calls this function and handles dropout separately. Kernel speed is measured separately and does not contribute to the score.
+The MLP class calls this function and handles dropout separately. The verifier reports kernel speed separately until all three reference kernels have valid timings with a nonzero spread. After calibration, the pretraining score weights validation loss twice and each perplexity and kernel speed once. Downstream accuracy remains required.
 
 ## Your Workspace
 

@@ -72,10 +72,11 @@ def sample_dbim(
   `(final_image, sampling_path, num_function_evals, predicted_x0_list, time_schedule, initial_noise)`.
 - Do not alter how external hyperparameters (e.g. `guidance_scale`,
   `corrupt_scale`) are parsed from environment variables.
-- You may call `denoiser(...)` at most `len(ts)` times per sample — the
-  `(len(ts) + 1)`-th call raises `RuntimeError: NFE_BUDGET_EXCEEDED` and the
-  run is rejected. How you allocate those calls and schedule stochasticity is
-  entirely your choice.
+- Return the actual number of denoiser calls as `nfe`, including initialization.
+  The incoming schedule has four intervals. The reference DBIM sampler makes
+  one initial call and four updates. You may allocate **at most five calls**
+  per sample, even if you change the schedule. The counter rejects a sixth
+  call with `RuntimeError: NFE_BUDGET_EXCEEDED` regardless of the reported count.
 - Preserve `mask` semantics for restoration / inpainting workloads.
 
 ## Baselines
@@ -84,8 +85,9 @@ def sample_dbim(
 |--------------------|-------------|
 | `dbim`             | Diffusion Bridge Implicit Models (Zheng et al., ICLR 2025, arXiv:2405.15885) — fast non-Markovian bridge sampler with closed-form coefficients. |
 | `dbim_high_order`  | DBIM with the high-order ODE solver derived in the same paper. |
-| `ddbm`             | Reverse-SDE sampler from the original DDBM paper (Zhou et al., arXiv:2309.16948). High-NFE reference; its budget is not available to the agent. |
 | `ecsi`             | Endpoint-conditioned stochastic interpolant sampler (Tang et al., arXiv:2410.21553). |
+
+The 50-call DDBM sampler is a separate high-cost reference. It is excluded from the five-call comparisons and scoring anchors.
 
 The contribution should be the sampler update rule. Keep dataset handling,
 external hyperparameter parsing, and evaluation scripts unchanged.
@@ -143,9 +145,9 @@ Lines 448-470:
    459:     # =================================================================================
    460:     # 🚨 CRITICAL CONSTRAINTS - DO NOT IGNORE! 🚨
    461:     # 1. Function Signature: You must NOT modify the function name, arguments, or return structure.
-   462:     # 2. NFE Match (FATAL I/O ERROR): The framework uses the final returned `nfe` to locate
-   463:     #    generated files (e.g., expecting `samples_..._nfe5.npz`). You MUST return
-   464:     #    `nfe = len(ts) - 1` regardless of the internal call count.
+   462:     # 2. Return the actual number of denoiser calls as `nfe`, including initialization.
+   463:     #    The incoming schedule has four intervals. The limit is five calls per sample.
+   464:     #    Changing the schedule does not change the limit. Call six raises NFE_BUDGET_EXCEEDED.
    465:     # =================================================================================
    466:     
    467:     # TODO: Implement your novel sampling kernel here.
@@ -195,51 +197,26 @@ In `dbim-codebase/ddbm/karras_diffusion.py`:
 
 ```python
 Lines 459–470:
-   456:     lower_order_final=True,
-   457:     seed=None,
-   458:     **kwargs,
-   459: ):
-   460:     if order not in [2, 3]:
-   461:         order=2
-   462:     x_T = x
-   463:     path = []
-   464:     pred_x0 = []
-   465: 
-   466:     ones = x.new_ones([x.shape[0]])
-   467:     indices = range(len(ts) - 1)
-   468:     indices = tqdm(indices, disable=(dist.get_rank() != 0))
-   469: 
-   470:     nfe = 0
-   471:     x0_hat = denoiser(x, diffusion.t_max * ones)
-   472:     generator = BatchedSeedGenerator(seed)
-   473:     noise = generator.randn_like(x0_hat)
+   456:     seed=None,
+   457:     **kwargs,
+   458: ):
+   459:     # The task protects the sample_dbim signature (only the body is
+   460:     # editable), so baseline-specific knobs come in through **kwargs.
+   461:     order = kwargs.get("order", 2)
+   462:     lower_order_final = kwargs.get("lower_order_final", True)
+   463:     if order not in [2, 3]:
+   464:         order=2
+   465:     x_T = x
+   466:     path = []
+   467:     pred_x0 = []
+   468:
+   469:     ones = x.new_ones([x.shape[0]])
+   470:     indices = range(len(ts) - 1)
+   471:     indices = tqdm(indices, disable=(dist.get_rank() != 0))
+   472:
+   473:     nfe = 0
 ```
 
-### `ddbm` baseline — editable region  [READ-ONLY — reference implementation]
-
-In `dbim-codebase/ddbm/karras_diffusion.py`:
-
-```python
-Lines 459–470:
-   456: ):
-   457:     x_T = x
-   458:     path = []
-   459:     pred_x0 = []
-   460: 
-   461:     # DDBM reference baseline: 50-NFE gold-standard reference.
-   462:     # Each iteration costs:
-   463:     #   * churn euler step (stochastic): 1 denoiser call
-   464:     #   * Heun 2nd-order step: 2 denoiser calls (or 1 if ts[i+1]==0)
-   465:     # With churn_step_ratio>0: 16 Heun-iters (3 NFE ea.) + 1 final Euler-iter
-   466:     # (1 churn + 1 Euler = 2 NFE) = 48 + 2 = 50 NFE total.
-   467:     # Terminal ts=0 so the last iteration takes the Euler branch.
-   468:     #
-   469:     # Agent baselines stay at NFE=5 (caller's default). DDBM at 50 NFE is
-   470:     # the upper-bound reference agents should try to approach with 10x
-   471:     # less compute.
-   472:     churn_step_ratio = 0.33
-   473:     # EDM/Karras-style rho=7 schedule for this reference sampler.
-```
 
 ### `ecsi` baseline — editable region  [READ-ONLY — reference implementation]
 
@@ -261,7 +238,7 @@ Lines 459–470:
    467:       * sigma_min is set below from the local e2h sweep
    468:       * churn_step_ratio = 0.3
    469:       * rho = 0.6
-   470:       * NFE = steps (5 for e2h)
+   470:       * NFE = length of the incoming schedule (5 calls)
    471: 
    472:     Convention mapping ECSI(alpha,beta,gamma) -> dbim-codebase(b_t,a_t,c_t):
    473:     dbim's x_t = a_t*x_T + b_t*x_0 + c_t*noise, so ECSI's alpha (x_0 coef)

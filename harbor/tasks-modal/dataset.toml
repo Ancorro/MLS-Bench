@@ -31,7 +31,7 @@ digest = "sha256:04f524b4f8ab8c1302bd47e1fa5e7c23eda8392e150a8367133d6c80fa48ba8
 
 [[tasks]]
 name = "mls-bench/ai4sci-climate-emulation"
-digest = "sha256:9e919ad3073c05e3e0de5ab2c269a51ca53914bd4725d50b2185041f5532e3ce"
+digest = "sha256:0822caaef720cbfc3897d6c9b2cc6f8bd7cd1007eda711f839258a1edc566973"
 
 [[tasks]]
 name = "mls-bench/ai4sci-inverse-diffusion-algo"
@@ -91,7 +91,7 @@ digest = "sha256:d1a1fb754c74074614ecad93f894474d185f8a3e4270eba85b99a309d4bd1a7
 
 [[tasks]]
 name = "mls-bench/cv-dbm-sampler"
-digest = "sha256:d6ae812a9f6e7364b260d3361ebe9795116b7128184f8861bfda2628be7c4270"
+digest = "sha256:a9ecd1f4e9bc44889c8676d52277d93ff0f7290fa82ede9657080edcd5287368"
 
 [[tasks]]
 name = "mls-bench/cv-dbm-scheduler"
@@ -123,7 +123,7 @@ digest = "sha256:dd29bd45f74fbdac8077e95448aed48707a12d64d2f8f6d2ca79732752b4d0a
 
 [[tasks]]
 name = "mls-bench/cv-multitask-loss"
-digest = "sha256:5287d0d86d693bdae7d9d4cd1d81c7c9a581aa808e92ed15b5e74a1199c6cb11"
+digest = "sha256:0fae3d91f506dea649442b7396d18629ed61f65f2be79fd0d05bcf20f5544d6b"
 
 [[tasks]]
 name = "mls-bench/cv-pooling-aggregation"
@@ -151,7 +151,7 @@ digest = "sha256:9d674ebbfcd8e86b30165bc16b1080ab231367ef3272c092425dac720f0e75d
 
 [[tasks]]
 name = "mls-bench/dl-regularization"
-digest = "sha256:5e1f4a6edcc8a469dcc9b09c5dc3557154a86b76e077f1c2557737bfae9a329b"
+digest = "sha256:b061565e723ff8cfb8f85b46325911058a1cff5c2f2286d1e69b522afd7cd8c5"
 
 [[tasks]]
 name = "mls-bench/dl-residual-connection"
@@ -163,11 +163,11 @@ digest = "sha256:992371e34e4dd574a4207071d646b9bf65aff307d22b04ec02f2d375d6fad11
 
 [[tasks]]
 name = "mls-bench/dlm-dkv-policy"
-digest = "sha256:29a7333635a4d594986994fb21b47f819d9b62e9e17a1e11fe662a80fb4c30ed"
+digest = "sha256:d8687532b3f1eb59232095b06e23354fe727370cfa09d4e487241efbb75f87c0"
 
 [[tasks]]
 name = "mls-bench/graph-generation"
-digest = "sha256:7e43a78f172cda0f9a67c75e9aef62afbc5bd7d8b4dffa890fd8b8ee41b52174"
+digest = "sha256:5b0d33055127c3a5fbbb36be136929f3b5bfe0b1a12452f8b4c9c15a3f8d1934"
 
 [[tasks]]
 name = "mls-bench/graph-graph-classification"
@@ -227,7 +227,7 @@ digest = "sha256:75803bdc76f592695694cfd3a56c19e4b63753c50d6f2f462c6921fa6024f20
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-kernel"
-digest = "sha256:cf7b6b75d32d577a15f5462486d97cd17316624b665172961da9b033b1784bb2"
+digest = "sha256:f21fc4e904a4c8963e72d06a29f81b4bc88db35aeaf2376ffef6c1e39e46f702"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-linear-attention"
@@ -291,7 +291,7 @@ digest = "sha256:bcddd6fc6872d17df382d6ac86953f46eee2b6eca5fe9c92689ebe742defbe6
 
 [[tasks]]
 name = "mls-bench/mas-topology"
-digest = "sha256:be42069c113d91303e93879d29ef20352fa9581534841a021f81f8b2b77c4e61"
+digest = "sha256:a248bd5a334a9f6d4b68c8ffa517da119fc3de2bc861176a3278fac95f11edfb"
 
 [[tasks]]
 name = "mls-bench/meta-fewshot-classification"
@@ -339,7 +339,7 @@ digest = "sha256:d81ab88a1b991a46ce39e6a78ff83fa288f7d6c843b2cb9c6867fe8a97e4730
 
 [[tasks]]
 name = "mls-bench/ml-federated-aggregation"
-digest = "sha256:bdf70a5f4b8bc5fb1f2c22b4f2f8478443bab33fc4695fbc7c5b965bc7cf39cf"
+digest = "sha256:1949700ce34a295a7f186733db78f7a6d2a64b91a3df3b7a4174399f07e27970"
 
 [[tasks]]
 name = "mls-bench/ml-missing-data-imputation"
@@ -371,7 +371,7 @@ digest = "sha256:95f0aea89a315e0243c143d537c6ee6f57f05774775f5790bc9fa31bf5df011
 
 [[tasks]]
 name = "mls-bench/optimization-bilevel"
-digest = "sha256:8aaee49d4d970ec33f544615b11215fe288035b16eb57b9aa497b9702442b95b"
+digest = "sha256:117e67b48a871834de73605bd022cd11f120b20eee7cbe3327227387cbb4c868"
 
 [[tasks]]
 name = "mls-bench/optimization-convex-concave"
@@ -475,15 +475,15 @@ digest = "sha256:9a1b340388807dd4fcd60845a631247ad6d40a39dbaad4749625ce038ea7961
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-guidance"
-digest = "sha256:71de1f66984e7d9370b77e909aea3a5776da25103e503dc3d0492f5b1a000a84"
+digest = "sha256:b31dc5d2eb821020a218955b916728ddd251e5c29041caf297a793687f6d723c"
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-policy"
-digest = "sha256:d9fb70bf032a28a8f7288a07f912fd3b2b4a8f94c0d742a873a6ca9a97d24a07"
+digest = "sha256:6205b9d393e54e78ff491cc1ca259b88d8dc3abc630ccaf6c114e7f2e3d6bba7"
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-sampling-method"
-digest = "sha256:5fd6ddb55c5228946220f1331d90d0ab9ffe5641bc194e2d2c0f9bedf51ef630"
+digest = "sha256:507e6986dcca3ff53982344d1d98a7c465f0c2d3935a98f7f147a8c0923c2b9b"
 
 [[tasks]]
 name = "mls-bench/robo-humanoid-sim2real-algo"

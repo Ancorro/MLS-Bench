@@ -4,6 +4,12 @@ Normalization uses dynamic leaderboard anchors: the worst baseline is the
 0-point floor and the best baseline is the 50-point anchor. The previous
 auto-generated refs were inflated by accidentally pulling std-rows; refs are
 no longer hand-coded here.
+
+Only CNN and ED have retained anchors. The historical U-Net (Huber) and
+HSR (Gaussian likelihood after warm-up) rows are in excluded_references.csv.
+Rerun U-Net and the capacity-matched dual_mlp with fixed mean squared error
+at 30, 100 and 200 epochs, seed 42, before adding their new anchors. Stored
+test metrics cannot recover the checkpoints selected under the new objective.
 """
 
 from mlsbench.scoring.dsl import *

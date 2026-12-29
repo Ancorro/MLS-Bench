@@ -1,4 +1,9 @@
-"""Score spec for cv-dbm-sampler."""
+"""Score spec for cv-dbm-sampler.
+
+The historical 50-call DDBM row is in excluded_references.csv. Its edit is
+retained for provenance only. It exceeds the five-call budget and cannot set
+the normalization anchors for any workload.
+"""
 from mlsbench.scoring.dsl import *
 
 # Each label (edges2handbags, Imagenet, DIODE) produces best_fid_<env>.

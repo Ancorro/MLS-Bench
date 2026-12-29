@@ -36,7 +36,7 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   net shortwave, longwave down, snow/rain precipitation, direct/diffuse solar.
 
 ## Fixed Pipeline
-The training and evaluation pipeline (data, normalization, splits, optimizer, schedule, loss, and metrics) is fixed by the harness and not editable. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
+The training and evaluation pipeline (data, normalization, splits, optimizer, schedule, mean squared error during training and validation, and metrics) is fixed by the harness and not editable. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
 
 ## Parameter Budget
 
@@ -46,7 +46,7 @@ The automatic size check uses the largest parameter count measured across the re
 - **cnn**: 1D convolutional network with residual blocks operating on vertical atmospheric profiles. Multi-level variables are treated as spatial sequences over 60 vertical levels; single-level scalars are broadcast and concatenated. Inspired by the ClimSim CNN baseline (Yu et al., NeurIPS 2023 D&B).
 - **ed**: Encoder-decoder (ClimSim ED baseline). Wide 6-layer fully-connected encoder compresses the 556-dim atmospheric state to a 5-node latent bottleneck, then a symmetric 6-layer decoder expands back to the 368-dim tendency output. Layer widths follow the published ClimSim Table A (768/512/384/256/128/64).
 - **unet**: 1D U-Net with ResNet-style blocks over 60 vertical levels. Encoder-decoder with skip connections and self-attention at the bottleneck. Adapted from the ClimSim-style stable-ML-parameterization U-Net (arXiv:2407.00124).
-- **hsr**: Heteroskedastic regression (ClimSim HSR baseline). Shared MLP backbone with two output heads predicting mean and log-variance per output dimension, trained with Gaussian NLL loss (Nix & Weigend 1994). Inference returns only the mean.
+- **dual_mlp**: Average the predictions of two separate networks, each with four hidden layers of width 1024. Both networks learn with the same mean squared error as the other architectures.
 
 
 ## Your Workspace
@@ -89,12 +89,12 @@ Other files you may **read** for context (do not modify):
      8: import math
      9: import os
     10: import time
-    11: from dataclasses import dataclass
-    12: 
-    13: import numpy as np
-    14: import torch
-    15: import torch.nn as nn
-    16: from torch.nn import functional as F
+    11:
+    12: import numpy as np
+    13: import torch
+    14: import torch.nn as nn
+    15: from torch.nn import functional as F
+    16: from torch.nn.functional import mse_loss as _fixed_mse
     17: from torch.utils.data import Dataset, DataLoader, Subset
     18: 
     19: # ============================================================================
@@ -319,8 +319,8 @@ Other files you may **read** for context (do not modify):
    238:     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate,
    239:                                   weight_decay=weight_decay)
    240:     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs)
-   241:     criterion = nn.MSELoss()
-   242: 
+   241:
+   242:     # Call the fixed mean squared error directly for both training and validation.
    243:     # ── Training Loop (early stopping uses VAL only — test stays held-out) ──
    244:     # Select the checkpoint by validation LOSS (smooth MSE), matching the
    245:     # ClimSim reference (which early-stops on val_loss). The per-dimension
@@ -342,7 +342,7 @@ Other files you may **read** for context (do not modify):
    261:             inputs, targets = inputs.to(device), targets.to(device)
    262:             optimizer.zero_grad()
    263:             predictions = model(inputs)
-   264:             loss = criterion(predictions, targets)
+   264:             loss = _fixed_mse(predictions, targets)
    265:             loss.backward()
    266:             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
    267:             optimizer.step()
@@ -362,7 +362,7 @@ Other files you may **read** for context (do not modify):
    281:                 for inputs, targets in val_loader:
    282:                     inputs, targets = inputs.to(device), targets.to(device)
    283:                     predictions = model(inputs)
-   284:                     val_loss += criterion(predictions, targets).item()
+   284:                     val_loss += _fixed_mse(predictions, targets).item()
    285:                     all_preds.append(predictions)
    286:                     all_targets.append(targets)
    287:                     n_val += 1
@@ -593,7 +593,7 @@ Lines 182–184:
 In `ClimSim/custom_emulator.py`:
 
 ```python
-Lines 86–208:
+Lines 86–197:
     83: #   - The trainer wraps this model with AdamW + Cosine LR.
     84: #   - Outputs include 360 multi-level + 8 single-level dims.
     85: # ================================================================
@@ -709,43 +709,32 @@ Lines 86–208:
    195:         # outputs are z-normalized (straddle zero) -> scalar head stays linear.
    196:         y_sl = h[:, self.N_PROFILE_OUT:, :].mean(dim=2)         # [B, 8]
    197:         return torch.cat([y_ml, y_sl], dim=1)
-   198: 
-   199: 
-   200: # Reference trains with Huber loss (delta=1); replace the trainer's MSELoss with
-   201: # a Huber loss. Use a proper subclass of the canonical MSELoss (not a lambda) so
-   202: # that, if all baselines are imported into one process (e.g. budget_check.py),
-   203: # a later baseline that subclasses nn.MSELoss still works.
-   204: class _UNetHuberLoss(torch.nn.modules.loss.MSELoss):
-   205:     def forward(self, pred, target):
-   206:         return F.huber_loss(pred, target, delta=1.0)
-   207: 
-   208: nn.MSELoss = _UNetHuberLoss
-   209: # ================================================================
-   210: # END EDITABLE REGION
-   211: # ================================================================
+   198: # ================================================================
+   199: # END EDITABLE REGION
+   200: # ================================================================
 
-Lines 273–275:
-   270:     weight_decay = float(os.environ.get('WEIGHT_DECAY', 1e-5))
-   271:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 1))
-   272:     patience = 10
-   273:     # CONFIG_OVERRIDES: override training hyperparameters for your method.
-   274:     # Allowed keys: learning_rate, weight_decay, patience.
-   275:     CONFIG_OVERRIDES = {}
-   276: 
-   277:     # Apply per-method hyperparameter overrides (fixed infrastructure)
-   278:     for _k, _v in CONFIG_OVERRIDES.items():
+Lines 262–264:
+   259:     weight_decay = float(os.environ.get('WEIGHT_DECAY', 1e-5))
+   260:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 1))
+   261:     patience = 10
+   262:     # CONFIG_OVERRIDES: override training hyperparameters for your method.
+   263:     # Allowed keys: learning_rate, weight_decay, patience.
+   264:     CONFIG_OVERRIDES = {}
+   265:
+   266:     # Apply per-method hyperparameter overrides (fixed infrastructure)
+   267:     for _k, _v in CONFIG_OVERRIDES.items():
 ```
 
-### `hsr` baseline — editable region  [READ-ONLY — reference implementation]
+### `dual_mlp` baseline — editable region  [READ-ONLY — reference implementation]
 
 In `ClimSim/custom_emulator.py`:
 
 ```python
-Lines 86–168:
+Lines 86–109:
     83: #   - The trainer wraps this model with AdamW + Cosine LR.
     84: #   - Outputs include 360 multi-level + 8 single-level dims.
     85: # ================================================================
-    86: class _HSRNet(nn.Module):
+    86: class _MLP(nn.Module):
     87:     """One MLP head: `layers` x (Linear -> LayerNorm -> Dropout -> ReLU) + Linear."""
     88:     def __init__(self, in_dim, out_dim, hidden=1024, layers=4, dropout=0.0):
     89:         super().__init__()
@@ -762,86 +751,27 @@ Lines 86–168:
    100: 
    101: 
    102: class Custom(nn.Module):
-   103:     """Heteroskedastic regression: separate mean and log-precision networks."""
-   104: 
-   105:     def __init__(self, input_dim, output_dim):
-   106:         super().__init__()
-   107:         self.input_dim = input_dim
-   108:         self.output_dim = output_dim
-   109:         self.mean = _HSRNet(input_dim, output_dim, hidden=1024, layers=4, dropout=0.0)
-   110:         self.logprec = _HSRNet(input_dim, output_dim, hidden=1024, layers=4, dropout=0.0)
-   111:         # Epoch tracking for the MSE -> NLL warm-up (reference: first epochs/3).
-   112:         self._epoch = 0
-   113:         try:
-   114:             # reference switches at epoch < epochs/3 (0-indexed) -> ceil MSE epochs
-   115:             self._warmup = max(1, math.ceil(int(os.environ.get('NUM_EPOCHS', 30)) / 3))
-   116:         except Exception:
-   117:             self._warmup = 1
-   118:         self._last_mean = None
-   119:         self._last_logprec = None
-   120: 
-   121:     def train(self, mode=True):
-   122:         # The trainer calls model.train() exactly once at the start of each epoch
-   123:         # (model.eval() only runs every EVAL_INTERVAL epochs, so a False->True edge
-   124:         # is unreliable). Count every train(True) call as one epoch.
-   125:         if mode:
-   126:             self._epoch += 1
-   127:         return super().train(mode)
-   128: 
-   129:     def forward(self, x):
-   130:         mu = self.mean(x)
-   131:         logprec = torch.clamp(self.logprec(x), min=-10.0, max=10.0)
-   132:         self._last_mean = mu
-   133:         self._last_logprec = logprec
-   134:         return mu  # inference / metrics use the mean
-   135: 
-   136:     def hsr_loss(self, mu, logprec, target):
-   137:         if self._epoch <= self._warmup:           # MSE warm-up (first 1/3)
-   138:             return ((target - mu) ** 2).mean()
-   139:         prec = torch.exp(logprec)                 # tau
-   140:         nll = (prec * (target - mu) ** 2 - logprec).mean()
-   141:         return torch.clamp(nll, min=-1e5, max=1e5)
-   142: 
-   143: 
-   144: # --- inject the HSR objective by overriding the trainer's MSELoss ------------
-   145: # Subclass the canonical MSELoss (torch.nn.modules.loss), not nn.MSELoss, which
-   146: # another baseline's edit may have rebound when all baselines are imported into
-   147: # one process (e.g. budget_check.py).
-   148: _OrigMSELoss = torch.nn.modules.loss.MSELoss
-   149: 
-   150: class _HSRMSELossShim(_OrigMSELoss):
-   151:     _active_model = None
-   152: 
-   153:     def forward(self, predictions, target):
-   154:         m = _HSRMSELossShim._active_model
-   155:         if m is not None and getattr(m, '_last_logprec', None) is not None \
-   156:            and m._last_mean is predictions:
-   157:             return m.hsr_loss(m._last_mean, m._last_logprec, target)
-   158:         return super().forward(predictions, target)
-   159: 
-   160: nn.MSELoss = _HSRMSELossShim
-   161: 
-   162: _OrigCustomInit = Custom.__init__
-   163: 
-   164: def _patched_init(self, input_dim, output_dim):
-   165:     _OrigCustomInit(self, input_dim, output_dim)
-   166:     _HSRMSELossShim._active_model = self
-   167: 
-   168: Custom.__init__ = _patched_init
-   169: # ================================================================
-   170: # END EDITABLE REGION
-   171: # ================================================================
+   103:     def __init__(self, input_dim, output_dim):
+   104:         super().__init__()
+   105:         self.left = _MLP(input_dim, output_dim)
+   106:         self.right = _MLP(input_dim, output_dim)
+   107:
+   108:     def forward(self, x):
+   109:         return 0.5 * (self.left(x) + self.right(x))
+   110: # ================================================================
+   111: # END EDITABLE REGION
+   112: # ================================================================
 
-Lines 233–235:
-   230:     weight_decay = float(os.environ.get('WEIGHT_DECAY', 1e-5))
-   231:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 1))
-   232:     patience = 10
-   233:     # CONFIG_OVERRIDES: override training hyperparameters for your method.
-   234:     # Allowed keys: learning_rate, weight_decay, patience.
-   235:     CONFIG_OVERRIDES = {}
-   236: 
-   237:     # Apply per-method hyperparameter overrides (fixed infrastructure)
-   238:     for _k, _v in CONFIG_OVERRIDES.items():
+Lines 174–176:
+   171:     weight_decay = float(os.environ.get('WEIGHT_DECAY', 1e-5))
+   172:     eval_interval = int(os.environ.get('EVAL_INTERVAL', 1))
+   173:     patience = 10
+   174:     # CONFIG_OVERRIDES: override training hyperparameters for your method.
+   175:     # Allowed keys: learning_rate, weight_decay, patience.
+   176:     CONFIG_OVERRIDES = {}
+   177:
+   178:     # Apply per-method hyperparameter overrides (fixed infrastructure)
+   179:     for _k, _v in CONFIG_OVERRIDES.items():
 ```
 
 

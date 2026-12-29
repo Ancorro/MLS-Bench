@@ -15,7 +15,7 @@ import os
 import random
 import sys
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 _DATA_ROOT = os.environ.get("DATA_ROOT", "/data")
@@ -131,16 +131,16 @@ class HypercleanStrategy:
                 raise ValueError("K cannot be larger than T.")
 
 
-@dataclass
-class HypercleanEval:
+@dataclass(frozen=True)
+class HypercleanCheckpoint:
+    """Driver-owned snapshot of one validation candidate.
+
+    The cleaner and classifier must come from the same outer step.
+    """
     step: int
-    train_loss: float
-    val_loss: float
-    test_accuracy: float
-    f1_score: float
-    cleaner_precision: float
-    cleaner_recall: float
-    aux_value: float
+    val_accuracy: float
+    params: list[torch.Tensor]
+    x: torch.Tensor
     runtime_sec: float
 
 
@@ -475,79 +475,6 @@ def compute_cleaner_metrics(x: torch.Tensor, clean_indicator: torch.Tensor, rho:
     return scalar_to_float(precision), scalar_to_float(recall), scalar_to_float(f1)
 
 
-def make_eval_record(
-    step: int,
-    train_loss: torch.Tensor | float,
-    val_loss: torch.Tensor | float,
-    test_accuracy: float,
-    f1_score: float,
-    cleaner_precision: float,
-    cleaner_recall: float,
-    aux_value: torch.Tensor | float,
-    runtime_sec: float,
-) -> HypercleanEval:
-    return HypercleanEval(
-        step=step,
-        train_loss=scalar_to_float(train_loss),
-        val_loss=scalar_to_float(val_loss),
-        test_accuracy=float(test_accuracy),
-        f1_score=float(f1_score),
-        cleaner_precision=float(cleaner_precision),
-        cleaner_recall=float(cleaner_recall),
-        aux_value=scalar_to_float(aux_value),
-        runtime_sec=float(runtime_sec),
-    )
-
-
-def update_best_by_accuracy(best: HypercleanEval | None, current: HypercleanEval) -> HypercleanEval:
-    if best is None:
-        return current
-    if current.test_accuracy > best.test_accuracy + 1e-12:
-        return current
-    if abs(current.test_accuracy - best.test_accuracy) <= 1e-12 and current.f1_score > best.f1_score:
-        return current
-    return best
-
-
-def update_best_by_f1(best: HypercleanEval | None, current: HypercleanEval) -> HypercleanEval:
-    if best is None:
-        return current
-    if current.f1_score > best.f1_score + 1e-12:
-        return current
-    if abs(current.f1_score - best.f1_score) <= 1e-12 and current.test_accuracy > best.test_accuracy:
-        return current
-    return best
-
-
-def summarize_hyperclean_metrics(
-    best_accuracy: HypercleanEval,
-    best_f1: HypercleanEval,
-    total_runtime: float,
-) -> dict[str, float]:
-    return {
-        'test_accuracy': best_accuracy.test_accuracy,
-        'f1_score': best_accuracy.f1_score,
-        'cleaner_precision': best_accuracy.cleaner_precision,
-        'cleaner_recall': best_accuracy.cleaner_recall,
-        'best_step': float(best_accuracy.step),
-        'runtime_sec': best_accuracy.runtime_sec,
-        'total_runtime_sec': total_runtime,
-        'best_accuracy_test_accuracy': best_accuracy.test_accuracy,
-        'best_accuracy_f1_score': best_accuracy.f1_score,
-        'best_accuracy_cleaner_precision': best_accuracy.cleaner_precision,
-        'best_accuracy_cleaner_recall': best_accuracy.cleaner_recall,
-        'best_accuracy_step': float(best_accuracy.step),
-        'best_accuracy_runtime_sec': best_accuracy.runtime_sec,
-        'best_f1_test_accuracy': best_f1.test_accuracy,
-        'best_f1_f1_score': best_f1.f1_score,
-        'best_f1_cleaner_precision': best_f1.cleaner_precision,
-        'best_f1_cleaner_recall': best_f1.cleaner_recall,
-        'best_f1_step': float(best_f1.step),
-        'best_f1_runtime_sec': best_f1.runtime_sec,
-        'score': best_accuracy.test_accuracy,
-    }
-
-
 def mean_ci95(values: list[float]) -> tuple[float, float]:
     mean = sum(values) / len(values)
     if len(values) == 1:
@@ -566,11 +493,11 @@ def aggregate_metric_dicts(records: list[dict[str, float]]) -> dict[str, float]:
         mean, ci95 = mean_ci95(values)
         metrics[f'{key}_mean'] = mean
         metrics[f'{key}_ci95'] = ci95
-    if 'test_accuracy_mean' in metrics:
-        metrics['test_accuracy'] = metrics['test_accuracy_mean']
-        metrics['score'] = metrics['test_accuracy_mean']
-    if 'f1_score_mean' in metrics:
-        metrics['f1_score'] = metrics['f1_score_mean']
+    # The scorer reads the same four keys for one run and repeated runs.
+    # Each record describes that run's validation-selected checkpoint.
+    for key in ('test_accuracy', 'f1_score', 'cleaner_precision', 'cleaner_recall'):
+        metrics[key] = metrics[f'{key}_mean']
+    metrics['score'] = metrics['test_accuracy']
     return metrics
 
 
@@ -583,301 +510,6 @@ def yforward(params: list[torch.Tensor], data: torch.Tensor, net: str) -> torch.
         out = torch.sigmoid(F.linear(data, w1, b1))
         return F.linear(out, w2, b2)
     raise ValueError(f'Unsupported network: {net}')
-
-
-def run_v_pbgd(
-    seed: int,
-    net_name: str,
-    strategy: HypercleanStrategy,
-    output_dir: Path,
-    label: str,
-    device: torch.device,
-) -> dict[str, float]:
-    train, val, test = load_hyperclean_splits(seed, device)
-    model = make_model(net_name, device)
-    x = torch.zeros(train.data.shape[0], device=device, requires_grad=True)
-    y_opt = torch.optim.SGD(model.parameters(), lr=strategy.lry)
-    x_opt = torch.optim.SGD([x], lr=strategy.lrx)
-
-    if strategy.gamma_init > strategy.gamma_max:
-        gamma_max = strategy.gamma_init
-    else:
-        gamma_max = strategy.gamma_max
-    gamma = strategy.gamma_init
-    gamma_step = (gamma_max - strategy.gamma_init) / strategy.gamma_argmax_step
-
-    net_inner = make_model(net_name, device)
-    net_inner.load_state_dict(model.state_dict())
-    net_inner.train()
-    inner_opt = torch.optim.SGD(net_inner.parameters(), lr=strategy.lr_inner)
-
-    best_accuracy: HypercleanEval | None = None
-    best_f1: HypercleanEval | None = None
-    start_time = time.perf_counter()
-
-    for step in range(strategy.outer_itr):
-        model.train()
-        with torch.no_grad():
-            sigx = torch.sigmoid(x)
-
-        iter_start = time.perf_counter()
-        for _ in range(strategy.inner_itr):
-            inner_opt.zero_grad(set_to_none=True)
-            logits_inner = net_inner(train.data)
-            ce_inner = F.cross_entropy(logits_inner, train.dirty_target, reduction='none')
-            inner_loss = (sigx * ce_inner).mean() + strategy.reg * sum_squared_norm(net_inner.parameters())
-            inner_loss.backward()
-            inner_opt.step()
-
-        y_opt.zero_grad(set_to_none=True)
-        x_opt.zero_grad(set_to_none=True)
-
-        logits_val = model(val.data)
-        logits_train = model(train.data)
-        fy = F.cross_entropy(logits_val, val.clean_target)
-        ce_train = F.cross_entropy(logits_train, train.dirty_target, reduction='none')
-        gxy = (torch.sigmoid(x) * ce_train).mean() + strategy.reg * sum_squared_norm(model.parameters())
-        ce_inner_eval = F.cross_entropy(net_inner(train.data), train.dirty_target, reduction='none').detach()
-        vx = (torch.sigmoid(x) * ce_inner_eval).mean() + strategy.reg * sum_squared_norm(net_inner.parameters()).detach()
-
-        lr_decay = min(1.0 / (gamma + 1e-8), 1.0)
-        objective = lr_decay * (fy + gamma * (gxy - vx))
-        objective.backward()
-        x_opt.step()
-        y_opt.step()
-        gamma = min(gamma_max, gamma + gamma_step)
-        iter_time = time.perf_counter() - iter_start
-
-        if step % strategy.eval_interval == 0:
-            model.eval()
-            with torch.no_grad():
-                logits_test = model(test.data)
-                test_accuracy = compute_accuracy(logits_test, test.clean_target)
-                precision, recall, f1_score = compute_cleaner_metrics(x, train.clean, train.rho)
-                current = make_eval_record(
-                    step=step,
-                    train_loss=gxy,
-                    val_loss=fy,
-                    test_accuracy=test_accuracy,
-                    f1_score=f1_score,
-                    cleaner_precision=precision,
-                    cleaner_recall=recall,
-                    aux_value=gxy - vx,
-                    runtime_sec=time.perf_counter() - start_time,
-                )
-                best_accuracy = update_best_by_accuracy(best_accuracy, current)
-                best_f1 = update_best_by_f1(best_f1, current)
-                print(
-                    'TRAIN_METRICS '
-                    f'step={step} train_loss={current.train_loss:.6f} val_loss={current.val_loss:.6f} '
-                    f'test_accuracy={current.test_accuracy:.3f} f1_score={current.f1_score:.3f} '
-                    f'cleaner_precision={current.cleaner_precision:.6f} cleaner_recall={current.cleaner_recall:.6f} '
-                    f'penalty_gap={current.aux_value:.6f} iter_time={iter_time:.6f}',
-                    flush=True,
-                )
-
-    if best_accuracy is None or best_f1 is None:
-        raise RuntimeError('V-PBGD did not emit any evaluation records.')
-    total_runtime = time.perf_counter() - start_time
-    metrics = summarize_hyperclean_metrics(best_accuracy, best_f1, total_runtime)
-    print(
-        'FINAL_METRICS ' + ' '.join(
-            f'{key}={value:.6f}' if isinstance(value, float) else f'{key}={value}'
-            for key, value in metrics.items()
-        ),
-        flush=True,
-    )
-    write_json(output_dir / f'{label}_metrics.json', metrics)
-    return metrics
-
-
-def run_g_pbgd(
-    seed: int,
-    net_name: str,
-    strategy: HypercleanStrategy,
-    output_dir: Path,
-    label: str,
-    device: torch.device,
-) -> dict[str, float]:
-    train, val, test = load_hyperclean_splits(seed, device)
-    model = make_model(net_name, device)
-    x = torch.zeros(train.data.shape[0], device=device, requires_grad=True)
-    y_opt = torch.optim.SGD(model.parameters(), lr=strategy.lry)
-    x_opt = torch.optim.SGD([x], lr=strategy.lrx)
-
-    if strategy.gamma_init > strategy.gamma_max:
-        gamma_max = strategy.gamma_init
-    else:
-        gamma_max = strategy.gamma_max
-    gamma = strategy.gamma_init
-    gamma_step = (gamma_max - strategy.gamma_init) / strategy.gamma_argmax_step
-
-    best_accuracy: HypercleanEval | None = None
-    best_f1: HypercleanEval | None = None
-    start_time = time.perf_counter()
-
-    for step in range(strategy.outer_itr):
-        model.train()
-        iter_start = time.perf_counter()
-        y_opt.zero_grad(set_to_none=True)
-        x_opt.zero_grad(set_to_none=True)
-
-        logits_val = model(val.data)
-        logits_train = model(train.data)
-        fy = F.cross_entropy(logits_val, val.clean_target)
-        ce_train = F.cross_entropy(logits_train, train.dirty_target, reduction='none')
-        gxy = (torch.sigmoid(x) * ce_train).mean() + strategy.reg * sum_squared_norm(model.parameters())
-        dgdy = torch.autograd.grad(gxy, tuple(model.parameters()), create_graph=True)
-        dgdy_norm = torch.sqrt(sum_squared_norm(dgdy) + 1e-12)
-
-        lr_decay = min(1.0 / (gamma + 1e-8), 1.0)
-        objective = lr_decay * (fy + 0.5 * gamma * sum_squared_norm(dgdy))
-        objective.backward()
-        x_opt.step()
-        y_opt.step()
-        gamma = min(gamma_max, gamma + gamma_step)
-        iter_time = time.perf_counter() - iter_start
-
-        if step % strategy.eval_interval == 0:
-            model.eval()
-            with torch.no_grad():
-                logits_test = model(test.data)
-                test_accuracy = compute_accuracy(logits_test, test.clean_target)
-                precision, recall, f1_score = compute_cleaner_metrics(x, train.clean, train.rho)
-                current = make_eval_record(
-                    step=step,
-                    train_loss=gxy,
-                    val_loss=fy,
-                    test_accuracy=test_accuracy,
-                    f1_score=f1_score,
-                    cleaner_precision=precision,
-                    cleaner_recall=recall,
-                    aux_value=dgdy_norm,
-                    runtime_sec=time.perf_counter() - start_time,
-                )
-                best_accuracy = update_best_by_accuracy(best_accuracy, current)
-                best_f1 = update_best_by_f1(best_f1, current)
-                print(
-                    'TRAIN_METRICS '
-                    f'step={step} train_loss={current.train_loss:.6f} val_loss={current.val_loss:.6f} '
-                    f'test_accuracy={current.test_accuracy:.3f} f1_score={current.f1_score:.3f} '
-                    f'cleaner_precision={current.cleaner_precision:.6f} cleaner_recall={current.cleaner_recall:.6f} '
-                    f'grad_penalty={current.aux_value:.6f} iter_time={iter_time:.6f}',
-                    flush=True,
-                )
-
-    if best_accuracy is None or best_f1 is None:
-        raise RuntimeError('G-PBGD did not emit any evaluation records.')
-    total_runtime = time.perf_counter() - start_time
-    metrics = summarize_hyperclean_metrics(best_accuracy, best_f1, total_runtime)
-    print(
-        'FINAL_METRICS ' + ' '.join(
-            f'{key}={value:.6f}' if isinstance(value, float) else f'{key}={value}'
-            for key, value in metrics.items()
-        ),
-        flush=True,
-    )
-    write_json(output_dir / f'{label}_metrics.json', metrics)
-    return metrics
-
-
-def run_rhg_family(
-    seed: int,
-    net_name: str,
-    strategy: HypercleanStrategy,
-    output_dir: Path,
-    label: str,
-    device: torch.device,
-) -> dict[str, float]:
-    train, val, test = load_hyperclean_splits(seed, device)
-    x = torch.zeros(train.data.shape[0], device=device, requires_grad=True)
-    x_opt = torch.optim.SGD([x], lr=strategy.lr)
-
-    def fp_map(params: list[torch.Tensor], hparams: list[torch.Tensor], dataset: HypercleanSplit = train) -> list[torch.Tensor]:
-        x_param = hparams[0]
-        logits = yforward(params, dataset.data, net_name)
-        loss = (torch.sigmoid(x_param) * F.cross_entropy(logits, dataset.dirty_target, reduction='none')).mean()
-        loss = loss + strategy.reg * sum_squared_norm(params)
-        grads = torch.autograd.grad(loss, params, create_graph=True)
-        return [param - strategy.lr_inner * grad for param, grad in zip(params, grads)]
-
-    def val_loss(params: list[torch.Tensor], hparams: list[torch.Tensor], dataset: HypercleanSplit = val) -> torch.Tensor:
-        logits = yforward(params, dataset.data, net_name)
-        return F.cross_entropy(logits, dataset.clean_target)
-
-    def fresh_params() -> list[torch.Tensor]:
-        model = make_model(net_name, device)
-        return [param for param in model.parameters()]
-
-    best_accuracy: HypercleanEval | None = None
-    best_f1: HypercleanEval | None = None
-    start_time = time.perf_counter()
-
-    for step in range(strategy.outer_itr):
-        params = fresh_params()
-        new_params = params
-        params_history = [new_params]
-        step_start = time.perf_counter()
-        for inner_step in range(strategy.T):
-            new_params = fp_map(new_params, [x])
-            if inner_step >= strategy.T - strategy.K:
-                params_history.append(new_params)
-        x_opt.zero_grad(set_to_none=True)
-        hg.reverse(params_history, [x], [fp_map] * strategy.K, val_loss, set_grad=True)
-        x_opt.step()
-        step_time = time.perf_counter() - step_start
-
-        with torch.no_grad():
-            fx = val_loss(params_history[-1], [x], val)
-            weighted_train = torch.tensor(float('inf'), device=device)
-            best_test_acc = 0.0
-            for params_t in params_history:
-                logits_train = yforward(params_t, train.data, net_name)
-                candidate_g = (torch.sigmoid(x) * F.cross_entropy(logits_train, train.dirty_target, reduction='none')).mean()
-                weighted_train = torch.minimum(weighted_train, candidate_g)
-                logits_test = yforward(params_t, test.data, net_name)
-                best_test_acc = max(best_test_acc, compute_accuracy(logits_test, test.clean_target))
-            precision, recall, f1_score = compute_cleaner_metrics(x, train.clean, train.rho)
-            current = make_eval_record(
-                step=step,
-                train_loss=weighted_train,
-                val_loss=fx,
-                test_accuracy=best_test_acc,
-                f1_score=f1_score,
-                cleaner_precision=precision,
-                cleaner_recall=recall,
-                aux_value=weighted_train,
-                runtime_sec=time.perf_counter() - start_time,
-            )
-            best_accuracy = update_best_by_accuracy(best_accuracy, current)
-            best_f1 = update_best_by_f1(best_f1, current)
-            print(
-                'TRAIN_METRICS '
-                f'step={step} train_loss={current.train_loss:.6f} val_loss={current.val_loss:.6f} '
-                f'test_accuracy={current.test_accuracy:.3f} f1_score={current.f1_score:.3f} '
-                f'cleaner_precision={current.cleaner_precision:.6f} cleaner_recall={current.cleaner_recall:.6f} '
-                f'inner_objective={current.aux_value:.6f} iter_time={step_time:.6f}',
-                flush=True,
-            )
-
-    if best_accuracy is None or best_f1 is None:
-        raise RuntimeError('RHG family did not emit any evaluation records.')
-    total_runtime = time.perf_counter() - start_time
-    metrics = summarize_hyperclean_metrics(best_accuracy, best_f1, total_runtime)
-    print(
-        'FINAL_METRICS ' + ' '.join(
-            f'{key}={value:.6f}' if isinstance(value, float) else f'{key}={value}'
-            for key, value in metrics.items()
-        ),
-        flush=True,
-    )
-    write_json(output_dir / f'{label}_metrics.json', metrics)
-    return metrics
-
-
-_run_v_pbgd_reference = run_v_pbgd
-_run_g_pbgd_reference = run_g_pbgd
-_run_rhg_family_reference = run_rhg_family
 
 
 def _resolve_hparams_for_state(hparams: dict, state: dict | None) -> dict:
@@ -1088,12 +720,12 @@ def _agent_split_view(split: HypercleanSplit) -> HypercleanSplit:
 
     The training view drops the ground-truth clean mask and clean labels; the
     validation view keeps its clean labels (they define the outer objective).
-    The tensors are shared, so the reference updates are unchanged.
+    Copy the inputs and labels so in-place edits cannot change validation.
     """
     view = HypercleanSplit.__new__(HypercleanSplit)
-    view.data = split.data
-    view.dirty_target = split.dirty_target
-    view.clean_target = None if split.polluted else split.clean_target
+    view.data = split.data.clone()
+    view.dirty_target = split.dirty_target.clone() if split.polluted else None
+    view.clean_target = None if split.polluted else split.clean_target.clone()
     view.clean = None
     view.polluted = split.polluted
     view.rho = split.rho
@@ -1388,84 +1020,58 @@ def _hyperclean_checked_x(x, train: HypercleanSplit) -> torch.Tensor:
     return x
 
 
+@torch.no_grad()
 def _evaluate_hyperclean_state(
     state: dict,
-    hparams: dict,
-    splits: tuple[HypercleanSplit, HypercleanSplit, HypercleanSplit],
+    train: HypercleanSplit,
+    val: HypercleanSplit,
     net_name: str,
     step: int,
     start_time: float,
-) -> HypercleanEval:
-    """Score the returned weights `x` and model parameters against the driver's
-    own splits. Test accuracy and the cleaner metrics never come from the state;
-    the losses read from it are only logged."""
-    train, val, test = splits
+) -> HypercleanCheckpoint:
+    """Select by validation accuracy under the fixed architecture, first on ties."""
     x = _hyperclean_checked_x(state["x"], train)
-    iter_time = float(state.get("iter_time", 0.0))
-    aux_name = str(state.get("aux_name", "aux_value"))
-    resolved = _resolve_hparams_for_state(hparams, state)
+    candidates = state.get("params_history")
+    if candidates is None:
+        model = state["model"]
+        if not isinstance(model, nn.Module):
+            raise TypeError("state['model'] must be the torch.nn.Module holding the lower-level parameters.")
+        candidates = [model.parameters()]
 
-    with torch.no_grad():
-        params_history = state.get("params_history")
-        if params_history is not None:
-            params_history = [_hyperclean_checked_params(params_t, net_name) for params_t in params_history]
-            if not params_history:
-                raise ValueError("state['params_history'] must not be empty.")
-            fx = F.cross_entropy(yforward(params_history[-1], val.data, net_name), val.clean_target)
-            weighted_train = torch.tensor(float('inf'), device=x.device)
-            best_test_acc = 0.0
-            for params_t in params_history:
-                logits_train = yforward(params_t, train.data, net_name)
-                candidate_g = (torch.sigmoid(x) * F.cross_entropy(logits_train, train.dirty_target, reduction='none')).mean()
-                weighted_train = torch.minimum(weighted_train, candidate_g)
-                logits_test = yforward(params_t, test.data, net_name)
-                best_test_acc = max(best_test_acc, compute_accuracy(logits_test, test.clean_target))
-            train_loss = state.get("train_loss", weighted_train)
-            val_loss = state.get("val_loss", fx)
-            test_accuracy = best_test_acc
-            aux_value = state.get("aux_value", weighted_train)
-        else:
-            model = state["model"]
-            if not isinstance(model, nn.Module):
-                raise TypeError("state['model'] must be the torch.nn.Module holding the lower-level parameters.")
-            params = _hyperclean_checked_params(model.parameters(), net_name)
-            logits_test = yforward(params, test.data, net_name)
-            test_accuracy = compute_accuracy(logits_test, test.clean_target)
-            train_loss = state.get("train_loss")
-            if train_loss is None:
-                train_loss = _hyperclean_weighted_train_loss(model, x, train, float(resolved.get("reg", 0.0)))
-            val_loss = state.get("val_loss")
-            if val_loss is None:
-                val_loss = F.cross_entropy(yforward(params, val.data, net_name), val.clean_target)
-            aux_value = state.get("aux_value", train_loss)
+    best = None
+    for candidate in candidates:
+        params = _hyperclean_checked_params(candidate, net_name)
+        logits = yforward(params, val.data, net_name)
+        if not torch.isfinite(logits).all():
+            raise ValueError("Non-finite validation logits.")
+        accuracy = compute_accuracy(logits, val.clean_target)
+        if best is None or accuracy > best.val_accuracy:
+            best = HypercleanCheckpoint(
+                step=step,
+                val_accuracy=accuracy,
+                params=[param.detach().clone() for param in params],
+                x=x.detach().clone(),
+                runtime_sec=time.perf_counter() - start_time,
+            )
+            val_loss = F.cross_entropy(logits, val.clean_target).item()
+    if best is None:
+        raise ValueError("state['params_history'] must not be empty.")
 
-        precision, recall, f1_score = compute_cleaner_metrics(x, train.clean, train.rho)
-        current = make_eval_record(
-            step=step,
-            train_loss=train_loss,
-            val_loss=val_loss,
-            test_accuracy=test_accuracy,
-            f1_score=f1_score,
-            cleaner_precision=precision,
-            cleaner_recall=recall,
-            aux_value=aux_value,
-            runtime_sec=time.perf_counter() - start_time,
-        )
-        print(
-            'TRAIN_METRICS '
-            f'step={step} train_loss={current.train_loss:.6f} val_loss={current.val_loss:.6f} '
-            f'test_accuracy={current.test_accuracy:.3f} f1_score={current.f1_score:.3f} '
-            f'cleaner_precision={current.cleaner_precision:.6f} cleaner_recall={current.cleaner_recall:.6f} '
-            f'{aux_name}={current.aux_value:.6f} iter_time={iter_time:.6f}',
-            flush=True,
-        )
-    return current
+    # Report progress without exposing test accuracy or the cleaner mask.
+    train_logits = yforward(best.params, train.data, net_name)
+    per_example = F.cross_entropy(train_logits, train.dirty_target, reduction="none")
+    train_loss = (torch.sigmoid(best.x) * per_example).mean().item()
+    print(
+        "TRAIN_METRICS "
+        f"step={step} train_loss={train_loss:.6f} val_loss={val_loss:.6f} "
+        f"val_accuracy={best.val_accuracy:.3f}",
+        flush=True,
+    )
+    return best
 
 
 def run_hyperclean(seed: int, net_name: str, output_dir: Path, label: str, device: torch.device) -> dict[str, float]:
-    """Hyper-cleaning driver. One `algorithm` call is one outer step; the driver
-    counts the steps, scores every `eval_interval`-th one itself, and keeps the
-    best records outside the state."""
+    """Select one checkpoint on validation, then score it once on the held-out data."""
     state_seed = {
         "task": "hyperclean",
         "net_name": net_name,
@@ -1473,10 +1079,9 @@ def run_hyperclean(seed: int, net_name: str, output_dir: Path, label: str, devic
     hparams = _resolve_hparams_for_state(HYPERCLEAN_HPARAMS, state_seed)
     strategy = _hyperclean_strategy_from_hparams(hparams, "v_pbgd")
     grad_fns = _make_hyperclean_grad_fns(seed, net_name, output_dir, label, device)
-    splits, state = _init_hyperclean_run(seed, net_name, output_dir, label, device)
+    (train, val, test), state = _init_hyperclean_run(seed, net_name, output_dir, label, device)
     start_time = float(state["start_time"])
-    best_accuracy: HypercleanEval | None = None
-    best_f1: HypercleanEval | None = None
+    best: HypercleanCheckpoint | None = None
 
     for step in range(strategy.outer_itr):
         state = algorithm(state, hparams, grad_fns)
@@ -1485,14 +1090,27 @@ def run_hyperclean(seed: int, net_name: str, output_dir: Path, label: str, devic
         state["last_step"] = step
         state["step"] = step + 1
         if step % strategy.eval_interval == 0:
-            current = _evaluate_hyperclean_state(state, hparams, splits, net_name, step, start_time)
-            best_accuracy = update_best_by_accuracy(best_accuracy, current)
-            best_f1 = update_best_by_f1(best_f1, current)
+            current = _evaluate_hyperclean_state(state, train, val, net_name, step, start_time)
+            if best is None or current.val_accuracy > best.val_accuracy:
+                best = current
 
-    if best_accuracy is None or best_f1 is None:
-        raise RuntimeError('algorithm did not emit any evaluation records.')
-    total_runtime = time.perf_counter() - start_time
-    metrics = summarize_hyperclean_metrics(best_accuracy, best_f1, total_runtime)
+    if best is None:
+        raise RuntimeError("algorithm did not emit any evaluation records.")
+    with torch.no_grad():
+        test_logits = yforward(best.params, test.data, net_name)
+        test_accuracy = compute_accuracy(test_logits, test.clean_target)
+        precision, recall, f1_score = compute_cleaner_metrics(best.x, train.clean, train.rho)
+    metrics = {
+        "test_accuracy": test_accuracy,
+        "f1_score": f1_score,
+        "cleaner_precision": precision,
+        "cleaner_recall": recall,
+        "best_step": float(best.step),
+        "val_accuracy": best.val_accuracy,
+        "runtime_sec": best.runtime_sec,
+        "total_runtime_sec": time.perf_counter() - start_time,
+        "score": test_accuracy,
+    }
     print(
         'FINAL_METRICS ' + ' '.join(
             f'{key}={value:.6f}' if isinstance(value, float) else f'{key}={value}'
@@ -1521,7 +1139,7 @@ def run_hyperclean_repeated(
         print(
             'RUN_METRICS '
             f'run={run_index} seed={run_seed} test_accuracy={metrics["test_accuracy"]:.6f} '
-            f'f1_score={metrics["f1_score"]:.6f} best_f1_f1_score={metrics["best_f1_f1_score"]:.6f}',
+            f'f1_score={metrics["f1_score"]:.6f} val_accuracy={metrics["val_accuracy"]:.6f}',
             flush=True,
         )
     aggregate = aggregate_metric_dicts(records)

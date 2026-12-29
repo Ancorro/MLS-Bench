@@ -53,4 +53,4 @@ Benchmarks:
 2. **FEMNIST** (EMNIST ByClass) with Dirichlet split — 100 clients, character recognition.
 3. **Shakespeare** (next-character prediction) — the first 90% of the text is divided among clients using shuffled speaker blocks. The last 10% is reserved for testing.
 
-The final test accuracy (higher is better) and test loss (lower is better) have equal weight within each dataset after 200 rounds.
+The final test accuracy (higher is better) and test loss (lower is better) have equal weight within each dataset after 200 rounds. Both metrics average over individual targets, one per image for classification and one per predicted character for sequences.

@@ -34,9 +34,6 @@
     "dbim_high_order": {
       "edit_ops": "edits/dbim_high_order_edit.py"
     },
-    "ddbm": {
-      "edit_ops": "edits/ddbm_edit.py"
-    },
     "ecsi": {
       "edit_ops": "edits/ecsi_edit.py"
     }
@@ -44,7 +41,7 @@
   "files": [
     {
       "filename": "dbim-codebase/ddbm/karras_diffusion.py",
-      "_comment": "Only show the editable template (sample_dbim, L448-470). All other hint code is hidden; agent learns allowed APIs only from the baseline variants (dbim/dbim_high_order/ddbm/ecsi).",
+      "_comment": "Only show the editable template (sample_dbim, L448-470). All other hint code is hidden; agent learns allowed APIs only from the baseline variants (dbim/dbim_high_order/ecsi).",
       "read": [
         {
           "start": 448,

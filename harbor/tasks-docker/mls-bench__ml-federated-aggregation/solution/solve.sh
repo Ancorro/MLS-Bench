@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for ml-federated-aggregation
+# Oracle solution: applies a reference pending recalibration for ml-federated-aggregation
 # (scaffold) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

@@ -26,7 +26,7 @@ Toy metrics are computed by the driver from the `x` and `y` that `algorithm` ret
 
 For hyper-cleaning mode, `grad_fns` provides `outer_grad`, `inner_grad`, `inner_val`, and `init_state`, exposing first-order information for the validation loss, weighted training loss, and initial state.
 
-In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. On the first call and every `eval_interval` calls thereafter, the driver scores `state["x"]` (one weight per training example) and the lower-level parameters, taken from `state["model"]` or, if set, from each entry of `state["params_history"]` and run through the fixed architecture.
+In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. On the first call and every `eval_interval` calls thereafter, the driver recomputes validation accuracy with the fixed architecture using the parameters of `state["model"]` or, if set, each entry of `state["params_history"]`. Across all these candidates it keeps the highest validation accuracy, breaking ties by earliest call and then earliest history entry. After the run it evaluates the test split once on that classifier and scores the corresponding `state["x"]` (one weight per training example) against the clean mask.
 
 The fixed scaffold also exposes reference helpers `run_v_pbgd(...)`, `run_g_pbgd(...)`, and `run_rhg_family(...)`. You may call them, wrap them, or implement your own update logic on top of the provided state and gradients.
 
@@ -98,7 +98,7 @@ Other files you may **read** for context (do not modify):
     15: import random
     16: import sys
     17: import time
-    18: from dataclasses import asdict, dataclass
+    18: from dataclasses import dataclass
     19: from pathlib import Path
     20: 
     21: _DATA_ROOT = os.environ.get("DATA_ROOT", "/data")
@@ -214,16 +214,16 @@ Other files you may **read** for context (do not modify):
    131:                 raise ValueError("K cannot be larger than T.")
    132: 
    133: 
-   134: @dataclass
-   135: class HypercleanEval:
-   136:     step: int
-   137:     train_loss: float
-   138:     val_loss: float
-   139:     test_accuracy: float
-   140:     f1_score: float
-   141:     cleaner_precision: float
-   142:     cleaner_recall: float
-   143:     aux_value: float
+   134: @dataclass(frozen=True)
+   135: class HypercleanCheckpoint:
+   136:     """Driver-owned snapshot of one validation candidate.
+   137:
+   138:     The cleaner and classifier must come from the same outer step.
+   139:     """
+   140:     step: int
+   141:     val_accuracy: float
+   142:     params: list[torch.Tensor]
+   143:     x: torch.Tensor
    144:     runtime_sec: float
    145: 
    146: 
@@ -558,29 +558,29 @@ Other files you may **read** for context (do not modify):
    475:     return scalar_to_float(precision), scalar_to_float(recall), scalar_to_float(f1)
    476:
    477:
-   478: def make_eval_record(
-   479:     step: int,
-   480:     train_loss: torch.Tensor | float,
-   481:     val_loss: torch.Tensor | float,
-   482:     test_accuracy: float,
-   483:     f1_score: float,
-   484:     cleaner_precision: float,
-   485:     cleaner_recall: float,
-   486:     aux_value: torch.Tensor | float,
-   487:     runtime_sec: float,
-   488: ) -> HypercleanEval:
-   489:     return HypercleanEval(
-   490:         step=step,
-   491:         train_loss=scalar_to_float(train_loss),
-   492:         val_loss=scalar_to_float(val_loss),
-   493:         test_accuracy=float(test_accuracy),
-   494:         f1_score=float(f1_score),
-   495:         cleaner_precision=float(cleaner_precision),
-   496:         cleaner_recall=float(cleaner_recall),
-   497:         aux_value=scalar_to_float(aux_value),
-   498:         runtime_sec=float(runtime_sec),
-   499:     )
-   500:
+   478: def mean_ci95(values: list[float]) -> tuple[float, float]:
+   479:     mean = sum(values) / len(values)
+   480:     if len(values) == 1:
+   481:         return mean, 0.0
+   482:     variance = sum((value - mean) ** 2 for value in values) / (len(values) - 1)
+   483:     std = math.sqrt(variance)
+   484:     return mean, 1.96 * std / math.sqrt(len(values))
+   485:
+   486:
+   487: def aggregate_metric_dicts(records: list[dict[str, float]]) -> dict[str, float]:
+   488:     if not records:
+   489:         raise ValueError('Cannot aggregate empty hyper-cleaning records.')
+   490:     metrics: dict[str, float] = {'num_runs': float(len(records))}
+   491:     for key in records[0]:
+   492:         values = [float(record[key]) for record in records if key in record]
+   493:         mean, ci95 = mean_ci95(values)
+   494:         metrics[f'{key}_mean'] = mean
+   495:         metrics[f'{key}_ci95'] = ci95
+   496:     # The scorer reads the same four keys for one run and repeated runs.
+   497:     # Each record describes that run's validation-selected checkpoint.
+   498:     for key in ('test_accuracy', 'f1_score', 'cleaner_precision', 'cleaner_recall'):
+   499:         metrics[key] = metrics[f'{key}_mean']
+   500:     metrics['score'] = metrics['test_accuracy']
 
 [truncated: showing at most 500 lines / 60000 bytes from penalized-bilevel-gradient-descent/mlsbench/custom_strategy.py]
 ```

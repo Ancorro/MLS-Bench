@@ -1,4 +1,4 @@
-"""Corrected DBIM baseline — Clean implementation for insertion."""
+"""Historical 50-call DDBM reference. Ineligible under the five-call budget."""
 
 _FILE = "dbim-codebase/ddbm/karras_diffusion.py"
 

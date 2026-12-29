@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oracle solution: applies the strongest baseline for ai4sci-climate-emulation
+# Oracle solution: applies a reference pending recalibration for ai4sci-climate-emulation
 # (unet) to the workspace, then exits.
 #
 # Verification (run by Harbor verifier) will diff the workspace against

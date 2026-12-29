@@ -2,7 +2,7 @@
 
 For each HumanEval problem (subset):
 1. Format the prompt and call MacNet via run_with_topology.py
-2. Extract the generated function from WareHouse output
+2. Find the generated module defining the requested function in WareHouse
 3. Run unit tests with a timeout
 4. Report pass/fail per problem and overall pass@1
 """
@@ -10,12 +10,10 @@ import argparse
 import ast
 import json
 import os
-import re
+from pathlib import Path
+import secrets
 import subprocess
 import sys
-import textwrap
-import tempfile
-import glob
 
 
 def load_problems(data_path, subset_step=5):
@@ -44,79 +42,60 @@ def find_warehouse_dir(name):
     return None
 
 
-def extract_function_from_files(warehouse_dir, entry_point):
-    """Extract function matching entry_point from .py files using AST.
-
-    Returns the raw source text of the function, or None if not found.
-    """
-    if warehouse_dir is None or not os.path.isdir(warehouse_dir):
-        return None
-
-    py_files = glob.glob(os.path.join(warehouse_dir, "*.py"))
-    for fpath in py_files:
+def find_solution_module(warehouse_dir, entry_point):
+    """Select one module before testing. Ignore nested functions and methods."""
+    files = sorted((p for p in Path(warehouse_dir).glob("*.py") if p.is_file()),
+                   key=lambda path: (path.name != "main.py", path.name))
+    for path in files:
         try:
-            source = open(fpath, "r", encoding="utf-8").read()
-            tree = ast.parse(source)
-        except (SyntaxError, UnicodeDecodeError):
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+        except (SyntaxError, UnicodeDecodeError, OSError):
             continue
+        if any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+               and node.name == entry_point for node in tree.body):
+            return path
 
-        source_lines = source.splitlines(keepends=True)
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if node.name == entry_point:
-                    # Extract source lines for this function
-                    start = node.lineno - 1  # 0-indexed
-                    end = node.end_lineno  # end_lineno is 1-indexed, inclusive
-                    if end is not None:
-                        func_source = "".join(source_lines[start:end])
-                        return func_source
+    # An alias or lambda may also export the requested callable. Never
+    # concatenate unrelated files or retry a failing module.
+    if files and (len(files) == 1 or files[0].name == "main.py"):
+        return files[0]
     return None
 
 
-def collect_all_py_content(warehouse_dir):
-    """Collect all .py file contents from warehouse dir."""
-    if warehouse_dir is None or not os.path.isdir(warehouse_dir):
-        return ""
-    contents = []
-    py_files = glob.glob(os.path.join(warehouse_dir, "*.py"))
-    for fpath in sorted(py_files):
-        try:
-            contents.append(open(fpath, "r", encoding="utf-8").read())
-        except (UnicodeDecodeError, OSError):
-            continue
-    return "\n\n".join(contents)
+# Keep the problem's check in a separate namespace. Import the complete
+# solution (including decorators and helpers) without running its CLI.
+_TEST_DRIVER = """
+import json, os, runpy, sys
+def evaluate():
+    path, entry_point, test, done = json.load(sys.stdin)
+    checks = {}
+    exec(test, checks)
+    sys.path.insert(0, os.path.dirname(path))
+    solution = runpy.run_path(path)
+    candidate = solution[entry_point]
+    if not callable(candidate):
+        raise TypeError("Entry point must be callable")
+    checks["check"](candidate)
+    print(done)
+
+evaluate()
+"""
 
 
-def run_test(prompt, completion, test, entry_point, timeout=10):
-    """Run HumanEval test by exec'ing prompt + completion + test + check call.
-
-    Uses a subprocess for isolation and timeout safety.
-    Returns True if all tests pass.
-    """
-    # Build the test program
-    test_program = prompt + "\n" + completion + "\n" + test + "\n" + f"check({entry_point})\n"
-
-    # Write to temp file and run in subprocess
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8") as f:
-        f.write(test_program)
-        tmp_path = f.name
-
+def run_test(module_path, test, entry_point, timeout=10):
+    """Run one isolated check. An early exit(0) is not a passing test."""
+    done = secrets.token_hex(16)
+    payload = json.dumps([os.path.abspath(module_path), entry_point, test, done])
     try:
         result = subprocess.run(
-            [sys.executable, tmp_path],
+            [sys.executable, "-I", "-B", "-c", _TEST_DRIVER],
+            input=payload.encode("utf-8"),
             capture_output=True,
             timeout=timeout,
         )
-        return result.returncode == 0
-    except subprocess.TimeoutExpired:
+        return result.returncode == 0 and done.encode() in result.stdout
+    except (OSError, subprocess.TimeoutExpired):
         return False
-    except Exception:
-        return False
-    finally:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
 
 
 def run_macnet(task_prompt, name, node_num, timeout=300):
@@ -166,6 +145,8 @@ def main():
     args = parser.parse_args()
 
     problems = load_problems(args.data_path, args.subset_step)
+    print("HumanEval runs complete modules. Scores using historical function-only "
+          "baselines are provisional until recalibration.")
     print(f"Loaded {len(problems)} HumanEval problems (every {args.subset_step}th)")
     print(f"Node count: {args.node_num}, Seed: {args.seed}")
     print("=" * 60)
@@ -202,21 +183,10 @@ def main():
             print(f"PROBLEM {task_id}: FAIL (no output directory)")
             continue
 
-        # Extract the function
-        func_source = extract_function_from_files(warehouse_dir, entry_point)
-
-        test_passed = False
-        if func_source is not None:
-            # Test with extracted function (use it as completion, prompt provides signature)
-            test_passed = run_test(prompt, func_source, test, entry_point,
-                                   timeout=args.timeout)
-
-        if not test_passed and func_source is None:
-            # Fallback: try exec'ing all .py content with the test
-            all_content = collect_all_py_content(warehouse_dir)
-            if all_content:
-                test_passed = run_test("", all_content, test, entry_point,
-                                       timeout=args.timeout)
+        module = find_solution_module(warehouse_dir, entry_point)
+        test_passed = module is not None and run_test(
+            module, test, entry_point, timeout=args.timeout
+        )
 
         if test_passed:
             passed += 1

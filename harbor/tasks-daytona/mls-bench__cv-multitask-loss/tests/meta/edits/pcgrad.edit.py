@@ -6,7 +6,7 @@ projected onto the normal plane of the other.
 
 Adapted to the MultiTaskLoss interface: uses torch.autograd.grad to compute
 per-task gradients inside forward, performs conflict resolution, and returns
-a loss whose backward pass applies the corrected gradients via a hook.
+a surrogate whose backward pass applies the corrected gradients.
 
 Reference: Yu et al., "Gradient Surgery for Multi-Task Learning"
 (NeurIPS 2020)
@@ -27,82 +27,62 @@ class MultiTaskLoss(nn.Module):
 
     def __init__(self, num_tasks=2):
         super().__init__()
-        self._shared_params = None
 
-    def _get_shared_params(self, loss):
-        \"\"\"Extract shared model parameters from the computation graph.\"\"\"
-        if self._shared_params is not None:
-            return self._shared_params
-        # Walk the computation graph to find leaf parameters
-        params = []
-        seen = set()
-        def _walk(grad_fn):
-            if grad_fn is None:
-                return
-            for child, _ in grad_fn.next_functions:
-                if child is None:
-                    continue
-                cid = id(child)
-                if cid in seen:
-                    continue
-                seen.add(cid)
-                if hasattr(child, 'variable'):
-                    p = child.variable
-                    if p.requires_grad:
-                        params.append(p)
-                _walk(child)
-        _walk(loss.grad_fn)
-        self._shared_params = params
+    @staticmethod
+    def _parameters_for(loss):
+        # Follow both loss graphs. Hold nodes themselves so Python cannot
+        # reuse their object ids while we traverse skip connections.
+        params, seen = [], set()
+        pending = [loss.grad_fn]
+        while pending:
+            node = pending.pop()
+            if node is None or node in seen:
+                continue
+            seen.add(node)
+            param = getattr(node, "variable", None)
+            if param is not None and param.requires_grad:
+                params.append(param)
+            pending.extend(child for child, _ in node.next_functions)
         return params
 
     def forward(self, fine_loss, coarse_loss, epoch, total_epochs):
-        params = self._get_shared_params(fine_loss)
-        if len(params) == 0:
-            return fine_loss + coarse_loss
+        total = fine_loss + coarse_loss
+        params = self._parameters_for(total)
+        if not params:
+            return total
 
-        # Compute per-task gradients
-        grads_fine = torch.autograd.grad(
-            fine_loss, params, retain_graph=True, allow_unused=True,
-        )
-        grads_coarse = torch.autograd.grad(
-            coarse_loss, params, retain_graph=True, allow_unused=True,
-        )
+        fine = torch.autograd.grad(fine_loss, params, retain_graph=True, allow_unused=True)
+        coarse = torch.autograd.grad(coarse_loss, params, allow_unused=True)
 
-        # Flatten gradients into vectors
-        g0 = torch.cat([
-            g.flatten() if g is not None else torch.zeros_like(p).flatten()
-            for g, p in zip(grads_fine, params)
-        ])
-        g1 = torch.cat([
-            g.flatten() if g is not None else torch.zeros_like(p).flatten()
-            for g, p in zip(grads_coarse, params)
-        ])
+        # A missing gradient means this parameter is specific to one head.
+        # Its magnitude must not affect the direction of the shared update.
+        shared = []
+        surrogate = total.new_zeros(())
+        for p, a, b in zip(params, fine, coarse):
+            if a is not None and b is not None:
+                shared.append((p, a, b))
+            elif a is not None or b is not None:
+                surrogate = surrogate + (p * (a if a is not None else b)).sum()
 
-        # PCGrad: project conflicting gradients when cosine similarity < 0
-        dot = torch.dot(g0, g1)
-        if dot < 0:
-            # Project each gradient onto the normal plane of the other.
-            # Use originals for both projections (symmetric dot product).
-            g0_norm_sq = torch.dot(g0, g0) + 1e-12
-            g1_norm_sq = torch.dot(g1, g1) + 1e-12
-            g0_proj = g0 - (dot / g1_norm_sq) * g1
-            g1_proj = g1 - (dot / g0_norm_sq) * g0
-            g0 = g0_proj
-            g1 = g1_proj
+        if shared:
+            g0 = torch.cat([a.flatten() for _, a, _ in shared])
+            g1 = torch.cat([b.flatten() for _, _, b in shared])
+            dot = torch.dot(g0, g1)
+            if dot < 0:
+                # Both projections use the original gradients.
+                g0_proj = g0 - (dot / (torch.dot(g1, g1) + 1e-12)) * g1
+                g1_proj = g1 - (dot / (torch.dot(g0, g0) + 1e-12)) * g0
+                g0, g1 = g0_proj, g1_proj
 
-        # Combined projected gradient
-        g_pcgrad = g0 + g1
+            offset = 0
+            combined = g0 + g1
+            for p, _, _ in shared:
+                chunk = combined[offset:offset + p.numel()].view_as(p)
+                surrogate = surrogate + (p * chunk).sum()
+                offset += p.numel()
 
-        # Construct a surrogate loss whose gradient equals g_pcgrad.
-        # loss = sum_i (g_pcgrad_i * param_i), so grad w.r.t. param_i = g_pcgrad_i
-        offset = 0
-        surrogate = torch.tensor(0.0, device=fine_loss.device)
-        for p in params:
-            numel = p.numel()
-            chunk = g_pcgrad[offset:offset + numel].reshape(p.shape).detach()
-            surrogate = surrogate + (chunk * p).sum()
-            offset += numel
-        return surrogate
+        # Log the actual sum of losses while differentiating the surrogate.
+        return total.detach() + (surrogate - surrogate.detach())
 """
 
 OPS = [

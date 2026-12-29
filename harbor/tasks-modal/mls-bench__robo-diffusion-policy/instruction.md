@@ -21,6 +21,9 @@ Diffusion actors parameterize the action distribution as a denoising model condi
 - Actor-critic architecture
 
 ## What Is Fixed
+
+Each vector slot contributes its first episode only, up to 1,000 steps.
+The terminal reward counts once. Rewards after an automatic reset are excluded.
 - Dataset construction, environment names, and the evaluation loop
 - Random seeds and checkpoint names
 - The overall offline RL setup: train from fixed offline buffers, then evaluate a Markov policy that maps the current observation to one action
@@ -256,9 +259,9 @@ stay unchanged.
    182:         prior = torch.zeros((args.num_envs * args.num_candidates, act_dim), device=args.device)
    183:         for i in range(args.num_episodes):
    184: 
-   185:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   186: 
-   187:             while not np.all(cum_done) and t < 1000 + 1:
+   185:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   186:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   187:             for t in range(1, 1001):
    188:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    189:                 obs = obs.unsqueeze(1).repeat(1, args.num_candidates, 1).view(-1, obs_dim)
    190: 
@@ -281,11 +284,11 @@ stay unchanged.
    207: 
    208:                 obs, rew, done, info = env_eval.step(sampled_act)
    209: 
-   210:                 t += 1
-   211:                 cum_done = done if cum_done is None else np.logical_or(cum_done, done)
-   212:                 ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-   213: 
-   214:                 if np.all(cum_done):
+   210:                 # Count the terminal transition before masking auto-reset episodes.
+   211:                 step_reward = np.where(active, rew, 0.0)
+   212:                 ep_reward += step_reward
+   213:                 active &= np.logical_not(done)
+   214:                 if not np.any(active):
    215:                     break
    216: 
    217:             episode_rewards.append(ep_reward)
@@ -493,12 +496,12 @@ Lines 164–164:
    164:         prior = torch.zeros((args.num_envs * args.num_candidates, act_dim), device=args.device)
    165:         for i in range(args.num_episodes):
    166: 
-   167:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
+   167:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
 
 Lines 170–189:
-   167:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   168: 
-   169:             while not np.all(cum_done) and t < 1000 + 1:
+   167:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   168:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   169:             for t in range(1, 1001):
    170:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    171:                 obs = obs.unsqueeze(1).repeat(1, args.num_candidates, 1).view(-1, obs_dim)
    172: 
@@ -521,7 +524,7 @@ Lines 170–189:
    189:                     sampled_act = act[torch.arange(act.shape[0]), indices].cpu().numpy()
    190:                 obs, rew, done, info = env_eval.step(sampled_act)
    191: 
-   192:                 t += 1
+   192:                 # Count the terminal transition before masking auto-reset episodes.
 ```
 
 ### `diffusion_policy` baseline — editable region  [READ-ONLY — reference implementation]
@@ -634,12 +637,12 @@ Lines 103–103:
    103:         prior = torch.zeros((args.num_envs, act_dim), device=args.device)
    104:         for i in range(args.num_episodes):
    105: 
-   106:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
+   106:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
 
 Lines 109–118:
-   106:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None; obs, ep_reward, cum_done, t = env_eval.reset(), 0., 0., 0
-   107: 
-   108:             while not np.all(cum_done) and t < 1000 + 1:
+   106:             env_eval.seed(args.seed + i * args.num_envs) if hasattr(env_eval, "seed") else None
+   107:             obs, ep_reward, active = env_eval.reset(), np.zeros(args.num_envs), np.ones(args.num_envs, dtype=bool)
+   108:             for t in range(1, 1001):
    109:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    110: 
    111:                 act, _ = actor.sample(
@@ -652,7 +655,7 @@ Lines 109–118:
    118:                 sampled_act = act.clip(-1., 1.).cpu().numpy()
    119:                 obs, rew, done, info = env_eval.step(sampled_act)
    120: 
-   121:                 t += 1
+   121:                 # Count the terminal transition before masking auto-reset episodes.
 ```
 
 

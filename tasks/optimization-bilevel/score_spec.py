@@ -3,9 +3,12 @@ from mlsbench.scoring.dsl import *
 
 # toy-convergence: lower steps/residual = faster convergence
 # hyperclean-linear/mlp: test_accuracy on 0-100 scale; f1 on 0-100; precision/recall on 0-1
-# refs from best baseline (g_pbgd for toy, rhg/g_pbgd for hyperclean) means
+# Historical calibration only: the seed-42 leaderboard selected by test accuracy.
+# Rerun hyperclean-linear and hyperclean-mlp for v_pbgd, g_pbgd, rhg and t_rhg
+# before comparing results or recalibrating. The summary rows cannot recover
+# validation-selected checkpoints. Toy measurements are unaffected.
 # Dropped: runtime_sec, total_runtime_sec, best_step (informational)
-# Dropped: best_accuracy_*/best_f1_* prefixed columns (redundant snapshots)
+# Dropped: val_accuracy (checkpoint selection only)
 # Dropped: score_* aggregate fields (redundant with individual metrics)
 # Dropped: final_projected_grad and success_rate (toy). Both are fixed by the
 #   harness's stopping rule, not by the method: a toy run stops the first time

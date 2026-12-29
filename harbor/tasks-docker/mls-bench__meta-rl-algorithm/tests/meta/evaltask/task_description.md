@@ -68,7 +68,7 @@ The template provides these fixed utilities:
 - `build_qf(obs_dim, action_dim, latent_dim, net_size)` — Q-function.
 - `build_vf(obs_dim, latent_dim, net_size)` — V-function.
 - `create_replay_buffers(env, tasks)` — replay buffer pair.
-- `sample_context_from_buffer(enc_replay_buffer, indices, batch_size,
+- `sample_context_from_buffer(enc_replay_buffer, indices, embedding_batch_size,
   ...)` — sample context.
 - `sample_sac_batch(replay_buffer, indices, batch_size)` — sample an RL
   batch.
@@ -109,15 +109,13 @@ evaluates with a deterministic policy. Higher is better.
 - **RL algorithm** — SAC variants, on-policy gradient, or alternatives.
 
 ## Note on Training Budget
-This task intentionally uses a short fixed meta-training budget (20
-outer iterations) to keep wall time per environment near 1 hour. This is
-much shorter than the 500+ iteration budgets in the PEARL/VariBAD/FOCAL
+The fixed meta-training budget is
+50 outer iterations for Half-Cheetah Velocity, 40 for Sparse Point
+Robot and 30 for Point Robot. This is shorter than the
+500+ iteration budgets in the PEARL/VariBAD/FOCAL
 papers, so absolute returns are not comparable to those papers; only
 relative ordering within this benchmark is meaningful.
 
 On `sparse-point-robot`, returns of 0 indicate that no goal was reached
 in the budget rather than algorithmic failure, since the reward is
 binary.
-
-The companion [`meta-rl`](../meta-rl/task_description.md) task uses the
-same budget convention.

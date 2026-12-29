@@ -39,11 +39,11 @@ class CustomHPOStrategy:
             space: SearchSpace with .params (list of HParam), .dim,
                    .sample_uniform(rng), .clip(config)
             history: list of Trial(config, score, budget) from past evals
-            budget_left: remaining budget in full-fidelity units
+            budget_left: remaining full-fidelity units rounded down, possibly zero
 
         Returns:
             config: dict mapping hyperparameter names to values
-            fidelity: float in (0, 1] for multi-fidelity evaluation
+            fidelity: finite float clipped to [0.1, 1.0] before evaluation
         """
 ```
 
@@ -70,7 +70,7 @@ Metrics:
 - **best_val_score**: best validation score found within the budget (primary metric).
 - **convergence_auc**: anytime performance — the incumbent (best score so far) normalized with fixed per-benchmark references (the score of a constant predictor → 0, a perfect score → 1), averaged over the cost axis from 0 to the budget. It is 0 until the first evaluation completes, and cost spent past the budget is not counted (higher = good configs found earlier).
 
-Each benchmark runs with multiple seeds; mean metrics across seeds are reported.
+Each benchmark runs once with seed 42.
 
 On SVM every reference baseline reaches the same `best_val_score`, so only `convergence_auc` is scored there.
 

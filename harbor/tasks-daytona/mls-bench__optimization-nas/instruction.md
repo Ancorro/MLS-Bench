@@ -38,8 +38,8 @@ What does **not** count:
 | Name | Strategy |
 |------|----------|
 | `random_search` | Uniform sampling over valid architectures. |
-| `rea` | Regularized Evolution (Real, Aggarwal, Huang, and Le, AAAI 2019; arXiv:1802.01548) with tournament selection (paper-default `S = 10`, `population_size = 20`) and 1-edge mutation. |
-| `bananas` | Predictor-guided: MLP ensemble over path encodings, pick candidate with highest predicted val_acc (White, Neiswanger, and Savani, AAAI 2021; arXiv:1910.11858). Paper-default 5-MLP ensemble, 100 mutation candidates per acquisition. |
+| `rea` | Regularized Evolution (Real, Aggarwal, Huang, and Le, AAAI 2019; arXiv:1802.01548) with tournament selection (`S = 3`, `population_size = 10`) and 1-edge mutation. |
+| `bananas` | Predictor-guided: MLP ensemble over path encodings, pick candidate with highest predicted val_acc (White, Neiswanger, and Savani, AAAI 2021; arXiv:1910.11858). The reference uses a 5-MLP ensemble and 500 random candidates per acquisition. |
 
 
 ## Your Workspace

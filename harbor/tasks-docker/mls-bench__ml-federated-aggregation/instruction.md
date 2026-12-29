@@ -3,7 +3,7 @@
 # Federated Learning Aggregation Strategy Design
 
 ## Research Question
-Design a federated-learning strategy that converges faster and to a better-performing global model under heterogeneous (non-IID) client data. The contribution is the *aggregation rule*, optionally together with the client-selection rule and the client-side local-update correction that the `Strategy` interface below exposes (a proximal term, control variates, a regularizer, ...). The simulation harness, data partitions, models, the client population, communication rounds, and evaluation are fixed. Two budgets are handed to the strategy rather than enforced: `select_clients` receives the per-round participation (`num_to_select`), and `client_local_train` receives the reference local budget (`local_epochs`, `local_lr`, `local_batch_size`). A strategy may change which clients it picks and how the local update is computed (regularizers, corrections, an adaptive local step size), but is expected to select `num_to_select` clients and keep the local compute at that budget — the harness checks neither, and a submission that uses more clients or trains longer per round is not comparable to the baselines.
+Design a federated-learning strategy that converges faster and to a better-performing global model under heterogeneous (non-IID) client data. The contribution is the *aggregation rule*, optionally together with the client-selection rule and the client-side local-update correction that the `Strategy` interface below exposes (a proximal term, control variates, a regularizer, ...). The simulation harness, data partitions, models, the client population, communication rounds, and evaluation are fixed. The harness checks participation but cannot enforce local compute: `select_clients` receives the per-round participation (`num_to_select`), and `client_local_train` receives the reference local budget (`local_epochs`, `local_lr`, `local_batch_size`). A strategy may change which clients it picks and how the local update is computed (regularizers, corrections, an adaptive local step size), but must select `num_to_select` distinct clients and keep local compute at that budget.
 
 ## Background
 Federated Learning (FL) trains a shared global model across many clients without centralizing data. Under non-IID client data, naive averaging suffers from "client drift" — local updates diverge, slowing or destabilizing convergence.
@@ -328,18 +328,18 @@ stay unchanged.
    242: 
    243:     elif args.dataset == "shakespeare":
    244:         text = load_shakespeare(args.data_dir)
-   245:         client_texts = shakespeare_partition(text, args.num_clients, args.seed)
-   246:         # Create per-client datasets
-   247:         full_ds = ShakespeareCharDataset(text)
-   248:         vocab_size = full_ds.vocab_size
-   249:         char2idx = full_ds.char2idx
-   250:         client_datasets = [ShakespeareCharDataset(t, char2idx=char2idx)
-   251:                            for t in client_texts if len(t) > 100]
-   252:         # Pad to num_clients if needed
-   253:         while len(client_datasets) < args.num_clients:
-   254:             client_datasets.append(client_datasets[-1])
-   255:         # Test set: last 10% of full text
-   256:         split_pt = int(len(text) * 0.9)
+   245:         split_pt = int(len(text) * 0.9)
+   246:         client_texts = shakespeare_partition(text[:split_pt], args.num_clients, args.seed)
+   247:         # Create per-client datasets
+   248:         full_ds = ShakespeareCharDataset(text)
+   249:         vocab_size = full_ds.vocab_size
+   250:         char2idx = full_ds.char2idx
+   251:         client_datasets = [ShakespeareCharDataset(t, char2idx=char2idx)
+   252:                            for t in client_texts if len(t) > 100]
+   253:         # Pad to num_clients if needed
+   254:         while len(client_datasets) < args.num_clients:
+   255:             client_datasets.append(client_datasets[-1])
+   256:         # Test set: last 10% of full text
    257:         test_ds = ShakespeareCharDataset(text[split_pt:], char2idx=char2idx)
    258:         model_fn = lambda: CharLSTM(vocab_size=vocab_size)
    259:         loss_fn = nn.CrossEntropyLoss()
@@ -539,51 +539,51 @@ stay unchanged.
    453:         round_start = time.time()
    454: 
    455:         # Client selection
-   456:         selected = strategy.select_clients(
-   457:             len(client_datasets), args.clients_per_round, round_num)
-   458: 
-   459:         # Local training (simulated sequentially)
-   460:         client_updates = []
-   461:         round_loss = 0.0
-   462:         for client_idx in selected:
-   463:             updated_state, n_samples, avg_loss = strategy.client_local_train(
-   464:                 global_state, client_datasets[client_idx],
-   465:                 model_fn, loss_fn,
-   466:                 args.local_epochs, args.local_lr,
-   467:                 args.local_batch_size, device,
-   468:                 client_idx)
-   469:             client_updates.append((updated_state, n_samples, avg_loss))
-   470:             round_loss += avg_loss
-   471: 
-   472:         avg_round_loss = round_loss / len(selected)
-   473: 
-   474:         # Server aggregation
-   475:         global_state = strategy.aggregate(global_state, client_updates, round_num)
-   476: 
-   477:         # Log training metrics
-   478:         round_time = time.time() - round_start
-   479:         if (round_num + 1) % 5 == 0 or round_num == 0:
-   480:             print(f"TRAIN_METRICS round={round_num+1} avg_loss={avg_round_loss:.4f} "
-   481:                   f"round_time={round_time:.1f}s", flush=True)
-   482: 
-   483:         # Periodic evaluation
-   484:         if (round_num + 1) % args.eval_every == 0 or round_num == args.num_rounds - 1:
-   485:             global_model.load_state_dict(global_state)
-   486:             test_loss, test_acc = evaluate_global_model(
-   487:                 global_model, test_set, loss_fn, device)
-   488:             elapsed = time.time() - start_time
-   489:             print(f"EVAL round={round_num+1} test_loss={test_loss:.4f} "
-   490:                   f"test_accuracy={test_acc:.4f} elapsed={elapsed:.0f}s", flush=True)
-   491:             if test_acc > best_accuracy:
-   492:                 best_accuracy = test_acc
-   493: 
-   494:     # Final evaluation
-   495:     global_model.load_state_dict(global_state)
-   496:     test_loss, test_acc = evaluate_global_model(global_model, test_set, loss_fn, device)
-   497:     print(f"TEST_METRICS test_accuracy={test_acc:.4f} test_loss={test_loss:.4f} "
-   498:           f"best_accuracy={best_accuracy:.4f}", flush=True)
-   499: 
-   500:     # Save results
+   456:         import operator
+   457:         selected = [operator.index(i) for i in strategy.select_clients(
+   458:             len(client_datasets), args.clients_per_round, round_num)]
+   459:         if (len(selected) != args.clients_per_round or len(set(selected)) != len(selected)
+   460:                 or any(i < 0 or i >= len(client_datasets) for i in selected)):
+   461:             raise ValueError("Select exactly clients_per_round distinct available clients")
+   462:
+   463:         # Local training (simulated sequentially)
+   464:         client_updates = []
+   465:         round_loss = 0.0
+   466:         for client_idx in selected:
+   467:             updated_state, n_samples, avg_loss = strategy.client_local_train(
+   468:                 global_state, client_datasets[client_idx],
+   469:                 model_fn, loss_fn,
+   470:                 args.local_epochs, args.local_lr,
+   471:                 args.local_batch_size, device,
+   472:                 client_idx)
+   473:             client_updates.append((updated_state, n_samples, avg_loss))
+   474:             round_loss += avg_loss
+   475:
+   476:         avg_round_loss = round_loss / len(selected)
+   477:
+   478:         # Server aggregation
+   479:         global_state = strategy.aggregate(global_state, client_updates, round_num)
+   480:
+   481:         # Log training metrics
+   482:         round_time = time.time() - round_start
+   483:         if (round_num + 1) % 5 == 0 or round_num == 0:
+   484:             print(f"TRAIN_METRICS round={round_num+1} avg_loss={avg_round_loss:.4f} "
+   485:                   f"round_time={round_time:.1f}s", flush=True)
+   486:
+   487:         # Periodic evaluation
+   488:         if (round_num + 1) % args.eval_every == 0 or round_num == args.num_rounds - 1:
+   489:             global_model.load_state_dict(global_state)
+   490:             test_loss, test_acc = evaluate_global_model(
+   491:                 global_model, test_set, loss_fn, device)
+   492:             elapsed = time.time() - start_time
+   493:             print(f"EVAL round={round_num+1} test_loss={test_loss:.4f} "
+   494:                   f"test_accuracy={test_acc:.4f} elapsed={elapsed:.0f}s", flush=True)
+   495:             if test_acc > best_accuracy:
+   496:                 best_accuracy = test_acc
+   497:
+   498:     # Final evaluation
+   499:     global_model.load_state_dict(global_state)
+   500:     test_loss, test_acc = evaluate_global_model(global_model, test_set, loss_fn, device)
 
 [truncated: showing at most 500 lines / 60000 bytes from flower/custom_fl_aggregation.py]
 ```

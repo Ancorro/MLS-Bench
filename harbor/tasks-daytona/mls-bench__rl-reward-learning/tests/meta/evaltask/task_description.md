@@ -37,7 +37,7 @@ Reference baselines spanning the design space:
 ## Evaluation
 Trained and evaluated on Gymnasium MuJoCo locomotion environments
 including HalfCheetah-v4, Hopper-v4 and Walker2d-v4 using
-pre-generated expert demonstrations bundled with the benchmark. The
+expert demonstrations that the runner generates and caches if missing. The
 PPO policy is trained with the learned reward signal and evaluated
 under the true environment reward. Metric: mean episodic return over
 evaluation episodes (higher is better). Strong methods should learn

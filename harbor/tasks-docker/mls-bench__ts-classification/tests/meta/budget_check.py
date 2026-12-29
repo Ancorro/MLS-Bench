@@ -109,6 +109,8 @@ DEFAULTS = {
 def load_module(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
+    # Dataclasses with postponed annotations resolve types through sys.modules.
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -235,8 +237,7 @@ for baseline_name, baseline_cfg in config.get("baselines", {}).items():
             print(f"  baseline {baseline_name} @ agent config: ERROR ({exc})")
 
 if not baseline_params:
-    print("WARNING: no baselines could be evaluated, skipping budget check")
-    sys.exit(0)
+    sys.exit("FAILED: no reference model could be counted for the parameter budget")
 
 max_baseline_name = max(baseline_params, key=baseline_params.get)
 max_baseline_params = baseline_params[max_baseline_name]

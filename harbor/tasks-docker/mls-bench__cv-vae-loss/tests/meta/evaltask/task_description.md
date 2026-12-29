@@ -41,7 +41,7 @@ class VAELoss(nn.Module):
         # Initialize loss components here.
 
     def forward(self, recon, target, posterior, step):
-        # recon:     [B, 3, 32, 32] reconstructed images in [-1, 1].
+        # recon:     [B, 3, 32, 32] raw decoder outputs (may exceed [-1, 1]).
         # target:    [B, 3, 32, 32] original images in [-1, 1].
         # posterior: DiagonalGaussianDistribution.
         #              - posterior.kl() -> KL divergence per sample.
@@ -64,7 +64,7 @@ Architecture (fixed):
 
 - `AutoencoderKL` from `diffusers`, 3 blocks and 2 downsample stages, latent
   resolution 8×8 (compression factor f = 4) for 32×32 input.
-- `latent_channels=4`, `layers_per_block=2`.
+- `layers_per_block=2` at every scale. Latent channels vary as listed below.
 - GroupNorm (32 groups) + SiLU activation.
 
 Channel widths and latent channels scale via environment variables across

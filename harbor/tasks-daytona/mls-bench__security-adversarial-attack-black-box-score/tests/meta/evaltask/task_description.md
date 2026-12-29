@@ -13,9 +13,9 @@ Implement a better black-box attack in `torchattacks/bench/custom_attack.py`:
 
 - Threat model: query black-box (no gradient access, only model logits).
 - Constraint: `||x_adv - x||_inf <= eps`.
-- Budget: `n_queries` is a per-sample query budget.
+- Budget: `n_queries` sets the batch query limit to `batch_size * n_queries`.
 - Primary metric: maximize `ASR` under the fixed budget.
-- Tie-break: for similar ASR, lower `avg_queries` is better.
+- Each setting weights the normalized ASR score at 90% and the normalized query efficiency score at 10%.
 
 ## Editable Interface
 You must implement:
@@ -57,4 +57,4 @@ Reported metrics line format:
 - `asr`: attack success rate (higher is better) — primary metric.
 - `clean_acc`: accuracy of the model on the unperturbed batch (sanity check).
 - `robust_acc`: `1 - asr`.
-- `avg_queries`: average number of model queries consumed per sample (lower is better, used as tie-break).
+- `avg_queries`: average number of model queries consumed per sample (lower is better).

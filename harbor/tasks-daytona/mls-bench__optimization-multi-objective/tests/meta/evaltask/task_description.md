@@ -72,8 +72,8 @@ Available DEAP utilities:
 Your strategy is evaluated on a set of held-out continuous multi-objective
 benchmark problems drawn from the standard ZDT and DTLZ families (a mix of
 2- and 3-objective problems with convex, disconnected, and spherical/linear
-Pareto fronts), run with multiple seeds. The harness supplies your `CustomMOEA`
-with the objective functions to optimize and the problem configuration
+Pareto fronts). Each run uses the supplied seed and a fresh coordinate frame.
+The harness evaluates individuals and supplies your `CustomMOEA` with the problem configuration
 (population size, number of generations, variables, and bounds) at run time; the
 specific problem identity and its true Pareto front are held out and are not
 available to your program. Your strategy receives individuals whose objective

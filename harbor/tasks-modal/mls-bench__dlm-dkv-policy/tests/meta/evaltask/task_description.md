@@ -82,8 +82,8 @@ avoid rewarding per-benchmark hyperparameter search.
 
 ## Workloads
 
-| Label | Workload | Public source | Final metric |
-|---|---|---|---|
+| Label | Workload | Final metric |
+|---|---|---|
 | `math` | MATH-500 test split | exact final-answer accuracy |
 | `humaneval` | OpenAI HumanEval | pass@1 execution accuracy |
 | `lm-eval` | ARC-Challenge test split | exact answer-letter accuracy |
@@ -93,7 +93,7 @@ All examples in the selected public splits are evaluated by default.
 ## Metrics
 
 Each script prints one `TEST_METRICS:` line. The parser records the benchmark
-score and runtime diagnostics:
+score and runtime diagnostics. The runner records script elapsed time separately:
 
 | Metric | Direction | Meaning |
 |---|---|---|

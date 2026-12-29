@@ -26,7 +26,7 @@ class CustomClustering(BaseEstimator, ClusterMixin):
         ...
 ```
 
-Available imports (already in the FIXED section): `numpy`, `sklearn.base.BaseEstimator`, `sklearn.base.ClusterMixin`, `sklearn.preprocessing.StandardScaler`, `sklearn.metrics.*`. You may import any module from `scikit-learn`, `numpy`, or `scipy`.
+Available imports (already in the FIXED section): `numpy`, `sklearn.base.BaseEstimator`, `sklearn.base.ClusterMixin`, `sklearn.preprocessing.StandardScaler`, the sklearn.metrics functions adjusted_rand_score, normalized_mutual_info_score and silhouette_score. You may import any module from `scikit-learn`, `numpy`, or `scipy`.
 
 ## Fixed Pipeline
 The data pipeline and evaluation harness are fixed by the harness and not editable. Cluster quality is measured by ARI (Adjusted Rand Index), NMI (Normalized Mutual Information), and Silhouette Score.
@@ -209,15 +209,19 @@ stay unchanged.
    148:     model = CustomClustering(n_clusters=n_clusters_true, random_state=seed)
    149:     model.fit(X)
    150:     labels = np.asarray(model.predict(X))
-   151:     print("TRAIN_METRICS stage=done", flush=True)
-   152: 
-   153:     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")
-   154:     print(f"CLUSTER_PRED env={env} seed={seed} n={labels.shape[0]} labels={payload}", flush=True)
-   155:     print("Done.", flush=True)
+   151:     if labels.shape != (X.shape[0],):
+   152:         raise ValueError("predict must return one label per sample")
+   153:     if labels.dtype.kind == "f" and (not np.isfinite(labels).all() or np.any(labels != np.floor(labels))):
+   154:         raise ValueError("Cluster labels must be finite integers")
+   155:     print("TRAIN_METRICS stage=done", flush=True)
    156: 
-   157: 
-   158: if __name__ == "__main__":
-   159:     main()
+   157:     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")
+   158:     print(f"CLUSTER_PRED env={env} seed={seed} n={labels.shape[0]} labels={payload}", flush=True)
+   159:     print("Done.", flush=True)
+   160:
+   161:
+   162: if __name__ == "__main__":
+   163:     main()
 ```
 
 ## Reference Baselines

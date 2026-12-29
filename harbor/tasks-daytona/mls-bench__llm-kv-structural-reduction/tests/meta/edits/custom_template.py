@@ -678,18 +678,19 @@ if __name__ == "__main__":
     raw_model = model.module if ddp else model
 
     @torch.no_grad()
+    # Only rank zero evaluates. The distributed wrapper may broadcast buffers.
     def estimate_loss():
         out = {}
-        model.eval()
+        raw_model.eval()
         for split in ["train", "val"]:
             losses = torch.zeros(eval_iters)
             for k in range(eval_iters):
                 x, y = get_batch(split, data_dir, batch_size, block_size, device)
                 with ctx:
-                    _, loss = model(x, y)
+                    _, loss = raw_model(x, y)
                 losses[k] = loss.item()
             out[split] = losses.mean()
-        model.train()
+        raw_model.train()
         return out
 
     @torch.no_grad()
@@ -699,7 +700,7 @@ if __name__ == "__main__":
         # pure-PyTorch eager mode it tracks per-layer op count more than the
         # KV-structure design merit (see kv_bytes_per_token for the actual
         # efficiency axis).
-        model.eval()
+        raw_model.eval()
         heldout_values = []
         dataset_metrics = {}
         for dataset_name in aux_eval_datasets:
@@ -708,12 +709,12 @@ if __name__ == "__main__":
             for k in range(aux_eval_iters):
                 x, y = get_named_eval_batch(dataset_path, aux_eval_batch_size, block_size, device)
                 with ctx:
-                    _, loss = model(x, y)
+                    _, loss = raw_model(x, y)
                 heldout_losses[k] = loss.item()
             heldout_loss_value = float(heldout_losses.mean().item())
             heldout_values.append(heldout_loss_value)
             dataset_metrics[f"heldout_loss_{dataset_name}"] = heldout_loss_value
-        model.train()
+        raw_model.train()
         return {
             "heldout_loss": float(sum(heldout_values) / len(heldout_values)),
             **dataset_metrics,

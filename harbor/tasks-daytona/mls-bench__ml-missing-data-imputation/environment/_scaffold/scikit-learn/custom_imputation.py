@@ -168,16 +168,13 @@ def main():
 
     print("TRAIN_METRICS stage=fitting", flush=True)
     imputer = CustomImputer(random_state=seed)
+    expected_shape = X_missing.shape
     X_imputed = imputer.fit_transform(X_missing)
     print("TRAIN_METRICS stage=done", flush=True)
 
     X_imputed = np.asarray(X_imputed, dtype=np.float64)
-    if np.isnan(X_imputed).any():
-        print("WARNING: Imputed data still contains NaN! Filling with column means.", flush=True)
-        col_means = np.nanmean(X_imputed, axis=0)
-        for j in range(X_imputed.shape[1]):
-            nan_mask = np.isnan(X_imputed[:, j])
-            X_imputed[nan_mask, j] = col_means[j]
+    if X_imputed.shape != expected_shape or not np.isfinite(X_imputed).all():
+        raise ValueError("Imputation must return a finite matrix matching the input shape")
 
     payload = _b64.b64encode(np.ascontiguousarray(X_imputed, dtype=np.float64).tobytes()).decode("ascii")
     print(f"IMPUTE_PRED env={env} seed={seed} rows={X_imputed.shape[0]} cols={X_imputed.shape[1]} "

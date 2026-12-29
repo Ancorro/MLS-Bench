@@ -165,7 +165,7 @@ giving a tighter quantization grid than STE.
 ### finetune_then_ptq
 Full-precision fine-tune on the training corpus (same schedule as QAT
 methods) followed by RTN quantization. Isolates the in-domain fine-tune
-signal from the QAT signal; a valid QAT method must outperform this baseline.
+signal from the QAT signal; outperforming this baseline is a research goal, not a validity condition.
 
 
 ## Your Workspace

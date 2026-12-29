@@ -2,7 +2,7 @@
 
 ## Research Question
 Design a context encoder for the PEARL meta-reinforcement learning
-algorithm that maps transition tuples `(state, action, reward, next_state)`
+algorithm that maps transition tuples `(state, action, reward[, next_state])`
 to latent task representations. The encoder should enable effective task
 inference from limited interaction data so that the agent can adapt
 quickly to unseen tasks.
@@ -72,9 +72,10 @@ average return on held-out test tasks after meta-training under this
 benchmark's fixed budget. Higher is better.
 
 ## Note on Training Budget
-This task intentionally uses a short fixed meta-training budget (20 outer
-iterations) to keep wall time per environment near 1 hour. This is far
-shorter than the 500+ iteration budgets used in the PEARL/VariBAD/FOCAL
+The fixed meta-training budget is
+20 outer iterations for Half-Cheetah Velocity and Point Robot, and
+40 for Sparse Point Robot. This is shorter than the
+500+ iteration budgets used in the PEARL/VariBAD/FOCAL
 papers (roughly 1.5e6–2.0e6 environment steps), so absolute returns are
 not directly comparable to those papers; only relative ordering across
 baselines and agents within this fixed budget is meaningful.
@@ -82,6 +83,3 @@ baselines and agents within this fixed budget is meaningful.
 On `sparse-point-robot`, methods that report 0 indicate no goal was
 reached within the budget rather than algorithmic failure, since the
 environment reward is binary.
-
-The companion [`meta-rl-algorithm`](../meta-rl-algorithm/task_description.md)
-task uses the same budget convention.

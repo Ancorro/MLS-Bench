@@ -352,8 +352,6 @@ def run_toy(seed: int, output_dir: Path, label: str) -> dict[str, float]:
         x = rng.uniform(config.init_x_lower, config.init_x_upper)
         y = rng.uniform(config.init_y_lower, config.init_y_upper)
         state = grad_fns["init_state"](x, y)
-        counts_at_start = dict(oracle_counts)
-        calls = 0
         charged_steps = 0
         success = False
         agent_done = False
@@ -368,16 +366,16 @@ def run_toy(seed: int, output_dir: Path, label: str) -> dict[str, float]:
                 break
             if agent_done:
                 break
+            counts_at_start = dict(oracle_counts)
             state = algorithm(state, hparams, grad_fns)
             if not isinstance(state, dict):
                 raise TypeError("algorithm must return an updated state dict.")
-            calls += 1
             x, y = _toy_checked_iterate(state, config)
             oracle_queries = max(
                 (oracle_counts.get(name, 0) - counts_at_start.get(name, 0) for name in oracle_counts),
                 default=0,
             )
-            charged_steps = max(calls, oracle_queries)
+            charged_steps += max(1, oracle_queries)
             agent_done = bool(state.get("done", False))
 
         total_steps = min(charged_steps, max_total_steps) if success else max_total_steps

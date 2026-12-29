@@ -13,6 +13,8 @@ The default MLP is `Linear(d, 4d) → GELU → Linear(4d, d)`. Common alternativ
 - **Squared ReLU (Primer-EZ)** — So et al., "Primer: Searching for Efficient Transformers for Language Modeling", NeurIPS 2021, arXiv:2109.08668. Replace GELU with `(ReLU(x))^2`. Reported as one of the two robust changes from the Primer architecture search.
 
 ## What you can modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 The `MLP` class in `nanoGPT/custom_pretrain.py`:
 - Activation function (default: GELU).
 - Network architecture (default: two linear layers with 4× expansion).
@@ -21,7 +23,7 @@ The `MLP` class in `nanoGPT/custom_pretrain.py`:
 
 ### Interface contract
 - The MLP must accept input of shape `(B, T, n_embd)` and return output of the same shape.
-- Do not depend on changes to attention, normalization, the dataset, optimizer schedule, or evaluation scripts.
+- Do not depend on changes to attention, normalization, the dataset, optimizer schedule implementation, or evaluation scripts.
 
 ## Reference baselines
 - `swiglu` — SwiGLU with reduced hidden width.
@@ -30,10 +32,10 @@ The `MLP` class in `nanoGPT/custom_pretrain.py`:
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 12,030 iterations, micro-batch 96, gradient accumulation 6, 2-GPU DDP.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens.
+- **Training**: Steps 0 through 12,030 inclusive (12,031 optimizer steps). The default uses 4 H100 GPUs with 48 sequences per GPU per micro-batch (`GRAD_ACCUM=12`). The H200 profile uses 2 GPUs with 96 sequences each (`GRAD_ACCUM=6`). The loop divides `GRAD_ACCUM` by the GPU count, giving 3 micro-batches per GPU and 576 sequences per update in either profile.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

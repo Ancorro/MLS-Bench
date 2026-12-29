@@ -33,7 +33,7 @@ editable region exposes two pieces:
 1. `prepare_conditioning(time_emb, class_emb)` — controls how class embedding
    is combined with the timestep embedding before entering ResBlocks.
 2. `ClassConditioner(nn.Module)` — a conditioning module applied after each
-   ResBlock, enabling methods like cross-attention or adaptive normalization.
+   down block, the middle block and each up block, enabling methods like cross-attention or adaptive normalization.
 
 Both pieces must keep the denoising interface (`(x, timestep, class_id)` →
 predicted epsilon of the same shape as `x`) and the class-conditioning
@@ -59,7 +59,7 @@ The following are fixed across baselines and submissions:
 | Baseline      | Description |
 |---------------|-------------|
 | `concat-film` | FiLM-style conditioning (Perez et al., AAAI 2018): add class embedding to timestep embedding, inject via adaptive GroupNorm in ResBlocks. Simplest. |
-| `cross-attn`  | Cross-attention conditioning: class embedding is key / value in cross-attention layers after each ResBlock. Most expressive. |
+| `cross-attn`  | Cross-attention conditioning: class embedding is key / value in cross-attention layers after each down, middle and up block. Most expressive. |
 | `adanorm`     | DiT-style AdaLN-Zero conditioning (Peebles & Xie, ICCV 2023, arXiv:2212.09748): class embedding generates scale / shift / gate parameters for adaptive normalization, with the residual gate initialized to zero. |
 
 ## Evaluation

@@ -289,30 +289,29 @@ stay unchanged.
    191:                 t += 1
    192:                 cum_done = done if cum_done is None else np.logical_or(cum_done, done)
    193:                 ep_reward += (rew * (1 - cum_done)) if t < 1000 else rew
-   194:                 print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}, '
-   195:                       f'logp: {logp[idx, torch.arange(args.num_envs)]}')
-   196: 
-   197:             episode_rewards.append(ep_reward)
-   198: 
-   199:         # ============================================================================
-   200:         # FIXED: Final Scoring
-   201:         # ============================================================================
-   202: 
-   203:         raw_episode_rewards = episode_rewards
-   204:         episode_rewards = [list(map(lambda x: env.get_normalized_score(x), r)) for r in episode_rewards]
-   205:         episode_rewards = np.array(episode_rewards)
-   206:         mean_score = float(np.mean(episode_rewards))
-   207:         std_score = float(np.std(episode_rewards))
-   208:         mean_ep_reward = float(np.mean(raw_episode_rewards))
-   209:         print(f"EVAL_METRICS normalized_score={mean_score:.4f} normalized_score_std={std_score:.4f} episode_reward={mean_ep_reward:.2f}")
-   210:         print(np.mean(episode_rewards, -1), np.std(episode_rewards, -1))
-   211: 
-   212:     else:
-   213:         raise ValueError(f"Invalid mode: {args.mode}")
+   194:                 print(f'[t={t}] rew: {np.around((rew * (1 - cum_done)), 2)}')
+   195:
+   196:             episode_rewards.append(ep_reward)
+   197:
+   198:         # ============================================================================
+   199:         # FIXED: Final Scoring
+   200:         # ============================================================================
+   201:
+   202:         raw_episode_rewards = episode_rewards
+   203:         episode_rewards = [list(map(lambda x: env.get_normalized_score(x), r)) for r in episode_rewards]
+   204:         episode_rewards = np.array(episode_rewards)
+   205:         mean_score = float(np.mean(episode_rewards))
+   206:         std_score = float(np.std(episode_rewards))
+   207:         mean_ep_reward = float(np.mean(raw_episode_rewards))
+   208:         print(f"EVAL_METRICS normalized_score={mean_score:.4f} normalized_score_std={std_score:.4f} episode_reward={mean_ep_reward:.2f}")
+   209:         print(np.mean(episode_rewards, -1), np.std(episode_rewards, -1))
+   210:
+   211:     else:
+   212:         raise ValueError(f"Invalid mode: {args.mode}")
+   213:
    214: 
-   215: 
-   216: if __name__ == "__main__":
-   217:     pipeline()
+   215: if __name__ == "__main__":
+   216:     pipeline()
 ```
 
 
@@ -336,7 +335,7 @@ a baseline reproduction.
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–28:
+Lines 1–23:
      1: import os
      2: 
      3: import d4rl
@@ -369,7 +368,7 @@ Lines 1–28:
     30:     # ---------------------- Create Dataset ----------------------
     31:     env = gym.make(args.task.env_name)
 
-Lines 38–130:
+Lines 38–125:
     35:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     36:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     37: 
@@ -470,7 +469,7 @@ Lines 38–130:
    132:         # FIXED: Environment Setup
    133:         # ============================================================================
 
-Lines 139–146:
+Lines 139–141:
    136:         normalizer = dataset.get_normalizer()
    137:         episode_rewards = []
    138: 
@@ -486,7 +485,7 @@ Lines 139–146:
    148: 
    149:             while not np.all(cum_done) and t < 1000 + 1:
 
-Lines 158–183:
+Lines 158–178:
    155:                 # normalize obs
    156:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    157: 
@@ -511,14 +510,9 @@ Lines 158–183:
    176:                 act = traj[:, 0, obs_dim:]
    177:                 act = act.clip(-1., 1.).cpu().numpy()
    178: 
-   179:                 # FIXED post-sample print (outside editable range) references logp/idx;
-   180:                 # CFG has no candidate re-ranking, so define harmless placeholders.
-   181:                 logp = torch.zeros((1, args.num_envs), device=args.device)
-   182:                 idx = torch.zeros((args.num_envs,), dtype=torch.long, device=args.device)
-   183: 
-   184:                 # ============================================================================
-   185:                 # FIXED: Environment Step + Reward Collection
-   186:                 # ============================================================================
+   179:                 # ============================================================================
+   180:                 # FIXED: Environment Step + Reward Collection
+   181:                 # ============================================================================
 ```
 
 ### `no_guidance` baseline — editable region  [READ-ONLY — reference implementation]
@@ -526,7 +520,7 @@ Lines 158–183:
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–26:
+Lines 1–21:
      1: import os
      2: 
      3: import d4rl
@@ -557,7 +551,7 @@ Lines 1–26:
     28:     # ---------------------- Create Dataset ----------------------
     29:     env = gym.make(args.task.env_name)
 
-Lines 36–110:
+Lines 36–105:
     33:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     34:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     35: 
@@ -640,7 +634,7 @@ Lines 36–110:
    112:         # FIXED: Environment Setup
    113:         # ============================================================================
 
-Lines 119–125:
+Lines 119–120:
    116:         normalizer = dataset.get_normalizer()
    117:         episode_rewards = []
    118: 
@@ -655,7 +649,7 @@ Lines 119–125:
    127: 
    128:             while not np.all(cum_done) and t < 1000 + 1:
 
-Lines 137–159:
+Lines 137–154:
    134:                 # normalize obs
    135:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    136: 
@@ -677,14 +671,9 @@ Lines 137–159:
    152:                 act = traj[:, 0, obs_dim:]
    153:                 act = act.clip(-1., 1.).cpu().numpy()
    154: 
-   155:                 # FIXED post-sample print (outside editable range) references logp/idx;
-   156:                 # no_guidance has no candidate re-ranking, so define harmless placeholders.
-   157:                 logp = torch.zeros((1, args.num_envs), device=args.device)
-   158:                 idx = torch.zeros((args.num_envs,), dtype=torch.long, device=args.device)
-   159: 
-   160:                 # ============================================================================
-   161:                 # FIXED: Environment Step + Reward Collection
-   162:                 # ============================================================================
+   155:                 # ============================================================================
+   156:                 # FIXED: Environment Step + Reward Collection
+   157:                 # ============================================================================
 ```
 
 ### `decision_diffuser` baseline — editable region  [READ-ONLY — reference implementation]
@@ -692,7 +681,7 @@ Lines 137–159:
 In `CleanDiffuser/pipelines/custom_guidance.py`:
 
 ```python
-Lines 1–31:
+Lines 1–26:
      1: import os
      2: 
      3: import d4rl
@@ -728,7 +717,7 @@ Lines 1–31:
     33:     # ---------------------- Create Dataset ----------------------
     34:     env = gym.make(args.task.env_name)
 
-Lines 41–133:
+Lines 41–128:
     38:         dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True)
     39:     obs_dim, act_dim = dataset.o_dim, dataset.a_dim
     40: 
@@ -829,7 +818,7 @@ Lines 41–133:
    135:         # FIXED: Environment Setup
    136:         # ============================================================================
 
-Lines 142–149:
+Lines 142–144:
    139:         normalizer = dataset.get_normalizer()
    140:         episode_rewards = []
    141: 
@@ -845,7 +834,7 @@ Lines 142–149:
    151: 
    152:             while not np.all(cum_done) and t < 1000 + 1:
 
-Lines 161–180:
+Lines 161–175:
    158:                 # normalize obs
    159:                 obs = torch.tensor(normalizer.normalize(obs), device=args.device, dtype=torch.float32)
    160: 
@@ -864,14 +853,9 @@ Lines 161–180:
    173:                 with torch.no_grad():
    174:                     act = invdyn.predict(obs, traj[:, 1, :]).cpu().numpy()
    175: 
-   176:                 # FIXED post-sample print (outside editable range) references logp/idx;
-   177:                 # DD has no candidate re-ranking, so define harmless placeholders.
-   178:                 logp = torch.zeros((1, args.num_envs), device=args.device)
-   179:                 idx = torch.zeros((args.num_envs,), dtype=torch.long, device=args.device)
-   180: 
-   181:                 # ============================================================================
-   182:                 # FIXED: Environment Step + Reward Collection
-   183:                 # ============================================================================
+   176:                 # ============================================================================
+   177:                 # FIXED: Environment Step + Reward Collection
+   178:                 # ============================================================================
 ```
 
 

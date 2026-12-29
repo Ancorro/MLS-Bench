@@ -13,6 +13,7 @@ def get_sigmas_uniform(n, t_min, t_max, device="cpu"):
     ramp = torch.linspace(0, 1, n + 1)
     cosine_ramp = (1 - torch.cos(ramp * math.pi)) / 2
     sigmas = t_max + (t_min - t_max) * cosine_ramp
+    sigmas[-1] = t_min  # Avoid roundoff in the final subtraction.
     return sigmas.to(device)
 """
 

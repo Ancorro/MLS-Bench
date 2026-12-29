@@ -1,12 +1,12 @@
 # MLS-Bench: cv-dbm-scheduler
 
-# Time Scheduler for Diffusion Bridge Models (NFE = 5)
+# Time Scheduler for Diffusion Bridge Models (NFE = 3 or 5)
 
 ## Objective
 
 Design a novel time schedule for diffusion bridge sampling that improves
 generation quality over standard schedules under an extremely
-small denoiser-call budget (NFE = 5).
+small denoiser-call budget (NFE = 3 or 5).
 
 ## Background
 
@@ -47,7 +47,7 @@ def get_sigmas_uniform(n, t_min, t_max, device="cpu"):
       3. Terminal:      the final element (index n) must equal t_min exactly.
       4. Device:        the returned tensor must live on the requested device.
     """
-    # For this task, n = 5 (NFE = 5).
+    # Use the supplied n. Evaluation uses budgets of 3 and 5.
     # Implement your schedule formulation here.
     ...
 ```
@@ -172,7 +172,7 @@ Lines 310–320:
 In `dbim-codebase/ddbm/karras_diffusion.py`:
 
 ```python
-Lines 310–320:
+Lines 310–321:
    307:     )
    308: 
    309: 
@@ -181,15 +181,16 @@ Lines 310–320:
    312:     ramp = torch.linspace(0, 1, n + 1)
    313:     cosine_ramp = (1 - torch.cos(ramp * math.pi)) / 2
    314:     sigmas = t_max + (t_min - t_max) * cosine_ramp
-   315:     return sigmas.to(device)
-   316: 
-   317: @torch.no_grad()
-   318: def sample_dbim_high_order(
-   319:     denoiser,
-   320:     diffusion,
-   321:     x,
-   322:     ts,
-   323:     mask=None,
+   315:     sigmas[-1] = t_min  # Avoid roundoff in the final subtraction.
+   316:     return sigmas.to(device)
+   317:
+   318: @torch.no_grad()
+   319: def sample_dbim_high_order(
+   320:     denoiser,
+   321:     diffusion,
+   322:     x,
+   323:     ts,
+   324:     mask=None,
 ```
 
 ### `loglinear` baseline — editable region  [READ-ONLY — reference implementation]

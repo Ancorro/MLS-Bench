@@ -27,7 +27,7 @@ In `nanoGPT/custom_pretrain.py`:
 - **`Block` class** — per-block residual behavior; how attention and MLP outputs are combined with the residual stream within each block.
 - **`GPT.__init__`** — additional parameters for your residual strategy (per-layer scalars, transition matrices, query vectors, etc.).
 - **The block loop in `GPT.forward`** — how blocks are called and how their outputs are accumulated (e.g., multi-stream processing, attention over layer outputs).
-- **`configure_optimizers`** — assign new parameters to optimizer groups with appropriate LR / weight decay.
+- **`configure_optimizers`** — assign new parameters to optimizer groups for weight decay. The training loop resets all groups to the same learning rate each step.
 - **`CONFIG_OVERRIDES`** dict — adjust LR / weight decay if your design needs it.
 
 ### Interface contract
@@ -37,9 +37,9 @@ In `nanoGPT/custom_pretrain.py`:
 
 ## Reference baselines
 - `vanilla` — standard additive Pre-LN residuals (the default).
-- `learned_scaling` — ReZero-style per-layer learnable scalar on each sublayer.
-- `prores` — initial-embedding blending into the residual stream.
-- `full_attnres` — attention over all previous layer outputs.
+- `learned_scaling` — learned per-layer weights for the incoming residual and initial embedding.
+- `prores` — progressive warmup of each block’s residual contribution.
+- `full_attnres` — attention over outputs of preceding groups of four layers.
 
 ## Fixed Pipeline
 The training and evaluation pipeline (data, model, optimizer, schedule, and metrics) is fixed by the harness and not editable, except for the `CONFIG_OVERRIDES` knobs noted above (allowed keys: `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, `grad_clip`).
@@ -79,7 +79,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT, evaluated on ClimbMix.
      3: """
      4: 
      5: import math
@@ -523,7 +523,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

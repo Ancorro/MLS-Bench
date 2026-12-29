@@ -33,7 +33,7 @@ class Parser(OutputParser):
             if "TEST_METRICS:" not in line:
                 continue
 
-            pattern = (r"psnr=([\d.]+),\s*ssim=([\d.]+),\s*lpips=([\d.]+),"
+            pattern = (r"psnr=([\d.]+),\s*ssim=(-?\d+(?:\.\d+)?),\s*lpips=([\d.]+),"
                        r"\s*num_gs=(\d+),\s*best_psnr=([\d.]+)")
             m = re.search(pattern, line)
             if m:

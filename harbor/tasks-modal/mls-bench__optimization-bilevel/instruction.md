@@ -22,11 +22,11 @@ Edit only `penalized-bilevel-gradient-descent/mlsbench/custom_strategy.py` insid
 
 For toy mode, `grad_fns` provides `f`, `df`, `g`, `dg_dy`, `dg_dl`, `gpbgd_penalty_grad`, `proj`, and `init_state`. `df` is the outer gradient, `dg_dy` and `dg_dl` are inner gradients with respect to the lower variable `y` and upper variable, `gpbgd_penalty_grad` is the gradient of the G-PBGD penalty `0.5 * (dg/dy)^2`, and `proj` projects the upper variable onto the feasible set.
 
-Toy metrics are computed by the driver from the `x` and `y` that `algorithm` returns; the other state fields are your own bookkeeping and are not read. Each `algorithm` call is one step, and a call that queries a `grad_fns` oracle (`f`, `df`, `g`, `dg_dy`, `dg_dl`, `gpbgd_penalty_grad`) more than once is charged one step per query of its most-queried oracle. Only `grad_fns` queries are counted, so take all problem information from `grad_fns`; querying the problem any other way, such as calling this module's own toy functions, is outside the task. After each call the driver checks the returned point: a run converges once the projected-gradient norm of the penalized objective is at most `1e-5`, using `TOY_HPARAMS["penalty"]` (`"v_pbgd"`, the value-gap penalty and the default, or `"g_pbgd"`, the gradient-norm penalty), the current penalty value from `gams`, and step size `min(alpha0 / gamma, 0.01)`; certifying convergence counts as one more step. A run that does not converge within 20000 steps per penalty value is charged the full budget. The returned `x` must lie in `[0, 3]`, or the run fails.
+Toy metrics are computed by the driver from the `x` and `y` that `algorithm` returns; setting `done=True` requests early termination after the convergence check. Other state fields are for your bookkeeping. Each `algorithm` call is one step, and a call that queries a `grad_fns` oracle (`f`, `df`, `g`, `dg_dy`, `dg_dl`, `gpbgd_penalty_grad`) more than once is charged one step per query of its most-queried oracle. Only `grad_fns` queries are counted, so take all problem information from `grad_fns`; querying the problem any other way, such as calling this module's own toy functions, is outside the task. After each call the driver checks the returned point: a run converges once the projected-gradient norm of the penalized objective is at most `1e-5`, using `TOY_HPARAMS["penalty"]` (`"v_pbgd"`, the value-gap penalty and the default, or `"g_pbgd"`, the gradient-norm penalty), the current penalty value from `gams`, and step size `min(alpha0 / gamma, 0.01)`; certifying convergence counts as one more step. A run that does not converge within 20000 steps per penalty value is charged the full budget. The returned `x` must lie in `[0, 3]`, or the run fails.
 
 For hyper-cleaning mode, `grad_fns` provides `outer_grad`, `inner_grad`, `inner_val`, and `init_state`, exposing first-order information for the validation loss, weighted training loss, and initial state.
 
-In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. Every `eval_interval`-th call, the driver scores `state["x"]` (one weight per training example) and the lower-level parameters, taken from `state["model"]` or, if set, from each entry of `state["params_history"]` and run through the fixed architecture.
+In hyper-cleaning mode the state holds the training inputs with their noisy labels (`state["train"]`) and the validation split (`state["val"]`); it holds neither the test split nor the ground-truth clean/noisy mask, and the driver scores against its own copies of the splits. `algorithm` runs in the driver's process, so this is not isolation: the module's data loaders and the MNIST files remain reachable, and any use of the test split or the clean/noisy mask is outside the task. On the first call and every `eval_interval` calls thereafter, the driver scores `state["x"]` (one weight per training example) and the lower-level parameters, taken from `state["model"]` or, if set, from each entry of `state["params_history"]` and run through the fixed architecture.
 
 The fixed scaffold also exposes reference helpers `run_v_pbgd(...)`, `run_g_pbgd(...)`, and `run_rhg_family(...)`. You may call them, wrap them, or implement your own update logic on top of the provided state and gradients.
 
@@ -435,152 +435,152 @@ Other files you may **read** for context (do not modify):
    352:         x = rng.uniform(config.init_x_lower, config.init_x_upper)
    353:         y = rng.uniform(config.init_y_lower, config.init_y_upper)
    354:         state = grad_fns["init_state"](x, y)
-   355:         counts_at_start = dict(oracle_counts)
-   356:         calls = 0
-   357:         charged_steps = 0
-   358:         success = False
-   359:         agent_done = False
-   360:         projected_grad = float("inf")
-   361: 
-   362:         while charged_steps < max_total_steps:
-   363:             gamma = gams[min(charged_steps // config.max_steps_per_gamma, len(gams) - 1)]
-   364:             projected_grad = _toy_gradient_mapping_norm(x, y, penalty, gamma, alpha0, config)
-   365:             if projected_grad <= config.stationarity_tol:
-   366:                 success = True
-   367:                 charged_steps += 1
+   355:         charged_steps = 0
+   356:         success = False
+   357:         agent_done = False
+   358:         projected_grad = float("inf")
+   359:
+   360:         while charged_steps < max_total_steps:
+   361:             gamma = gams[min(charged_steps // config.max_steps_per_gamma, len(gams) - 1)]
+   362:             projected_grad = _toy_gradient_mapping_norm(x, y, penalty, gamma, alpha0, config)
+   363:             if projected_grad <= config.stationarity_tol:
+   364:                 success = True
+   365:                 charged_steps += 1
+   366:                 break
+   367:             if agent_done:
    368:                 break
-   369:             if agent_done:
-   370:                 break
-   371:             state = algorithm(state, hparams, grad_fns)
-   372:             if not isinstance(state, dict):
-   373:                 raise TypeError("algorithm must return an updated state dict.")
-   374:             calls += 1
-   375:             x, y = _toy_checked_iterate(state, config)
-   376:             oracle_queries = max(
-   377:                 (oracle_counts.get(name, 0) - counts_at_start.get(name, 0) for name in oracle_counts),
-   378:                 default=0,
-   379:             )
-   380:             charged_steps = max(calls, oracle_queries)
-   381:             agent_done = bool(state.get("done", False))
-   382: 
-   383:         total_steps = min(charged_steps, max_total_steps) if success else max_total_steps
-   384:         upper_value = toy_f(x, y)
-   385:         residual = abs(x + y)
-   386: 
-   387:         successes += int(success)
-   388:         convergence_steps.append(total_steps)
-   389:         residuals.append(residual)
-   390:         projected_grads.append(projected_grad)
-   391:         objectives.append(upper_value)
-   392:         print(
-   393:             "TRAIN_METRICS "
-   394:             f"run={run_idx} step={total_steps} objective={upper_value:.6f} "
-   395:             f"residual={residual:.6f} projected_grad={projected_grad:.6f} success={int(success)}",
-   396:             flush=True,
-   397:         )
-   398: 
-   399:     total_runtime = time.perf_counter() - start_time
-   400:     metrics = {
-   401:         "convergence_steps": float(sum(convergence_steps) / len(convergence_steps)),
-   402:         "median_steps": float(sorted(convergence_steps)[len(convergence_steps) // 2]),
-   403:         "final_residual": float(sum(residuals) / len(residuals)),
-   404:         "final_projected_grad": float(sum(projected_grads) / len(projected_grads)),
-   405:         "success_rate": float(successes / len(convergence_steps)),
-   406:         "runtime_sec": float(total_runtime),
-   407:         "score": float(sum(convergence_steps) / len(convergence_steps)),
-   408:     }
-   409:     print(
-   410:         "FINAL_METRICS " + " ".join(
-   411:             f"{key}={value:.6f}" if isinstance(value, float) else f"{key}={value}"
-   412:             for key, value in metrics.items()
-   413:         ),
-   414:         flush=True,
-   415:     )
-   416:     write_json(output_dir / f"{label}_metrics.json", metrics)
-   417:     return metrics
-   418: 
-   419: 
+   369:             counts_at_start = dict(oracle_counts)
+   370:             state = algorithm(state, hparams, grad_fns)
+   371:             if not isinstance(state, dict):
+   372:                 raise TypeError("algorithm must return an updated state dict.")
+   373:             x, y = _toy_checked_iterate(state, config)
+   374:             oracle_queries = max(
+   375:                 (oracle_counts.get(name, 0) - counts_at_start.get(name, 0) for name in oracle_counts),
+   376:                 default=0,
+   377:             )
+   378:             charged_steps += max(1, oracle_queries)
+   379:             agent_done = bool(state.get("done", False))
+   380:
+   381:         total_steps = min(charged_steps, max_total_steps) if success else max_total_steps
+   382:         upper_value = toy_f(x, y)
+   383:         residual = abs(x + y)
+   384:
+   385:         successes += int(success)
+   386:         convergence_steps.append(total_steps)
+   387:         residuals.append(residual)
+   388:         projected_grads.append(projected_grad)
+   389:         objectives.append(upper_value)
+   390:         print(
+   391:             "TRAIN_METRICS "
+   392:             f"run={run_idx} step={total_steps} objective={upper_value:.6f} "
+   393:             f"residual={residual:.6f} projected_grad={projected_grad:.6f} success={int(success)}",
+   394:             flush=True,
+   395:         )
+   396:
+   397:     total_runtime = time.perf_counter() - start_time
+   398:     metrics = {
+   399:         "convergence_steps": float(sum(convergence_steps) / len(convergence_steps)),
+   400:         "median_steps": float(sorted(convergence_steps)[len(convergence_steps) // 2]),
+   401:         "final_residual": float(sum(residuals) / len(residuals)),
+   402:         "final_projected_grad": float(sum(projected_grads) / len(projected_grads)),
+   403:         "success_rate": float(successes / len(convergence_steps)),
+   404:         "runtime_sec": float(total_runtime),
+   405:         "score": float(sum(convergence_steps) / len(convergence_steps)),
+   406:     }
+   407:     print(
+   408:         "FINAL_METRICS " + " ".join(
+   409:             f"{key}={value:.6f}" if isinstance(value, float) else f"{key}={value}"
+   410:             for key, value in metrics.items()
+   411:         ),
+   412:         flush=True,
+   413:     )
+   414:     write_json(output_dir / f"{label}_metrics.json", metrics)
+   415:     return metrics
+   416:
+   417:
+   418: # =====================================================================
+   419: # FIXED: data hyper-cleaning setup
    420: # =====================================================================
-   421: # FIXED: data hyper-cleaning setup
-   422: # =====================================================================
-   423: def resolve_dataset_root(config: HypercleanConfig) -> str:
-   424:     preferred = Path(config.dataset_root)
-   425:     if preferred.exists():
-   426:         return str(preferred)
-   427:     for candidate in (Path("/tmp/mnist"), Path("./data/mnist")):
-   428:         if candidate.exists():
-   429:             return str(candidate)
-   430:     return str(preferred)
-   431: 
-   432: 
-   433: def load_hyperclean_splits(seed: int, device: torch.device) -> tuple[HypercleanSplit, HypercleanSplit, HypercleanSplit]:
-   434:     set_global_seed(seed)
-   435:     config = DEFAULT_HYPERCLEAN
-   436:     dataset = datasets.MNIST(root=resolve_dataset_root(config), train=True, download=False)
-   437:     number_list = list(range(dataset.targets.shape[0]))
-   438:     random.shuffle(number_list)
-   439: 
-   440:     tr_end = config.train_size
-   441:     val_end = tr_end + config.val_size
-   442:     test_end = val_end + config.test_size
-   443: 
-   444:     train = HypercleanSplit(dataset.data[number_list[:tr_end], :, :], dataset.targets[number_list[:tr_end]])
-   445:     val = HypercleanSplit(dataset.data[number_list[tr_end:val_end], :, :], dataset.targets[number_list[tr_end:val_end]])
-   446:     test = HypercleanSplit(dataset.data[number_list[val_end:test_end], :, :], dataset.targets[number_list[val_end:test_end]])
-   447: 
-   448:     train.pollute(config.pollute_rate)
-   449:     train.flatten()
-   450:     val.flatten()
-   451:     test.flatten()
-   452:     train.to_device(device)
-   453:     val.to_device(device)
-   454:     test.to_device(device)
-   455:     return train, val, test
-   456: 
-   457: 
-   458: def make_model(net: str, device: torch.device) -> nn.Module:
-   459:     if net == "linear":
-   460:         return nn.Sequential(nn.Linear(784, 10)).to(device)
-   461:     if net == "mlp":
-   462:         return nn.Sequential(nn.Linear(784, 300), nn.Sigmoid(), nn.Linear(300, 10)).to(device)
-   463:     raise ValueError(f"Unsupported network: {net}")
-   464: 
-   465: 
-   466: def compute_accuracy(logits: torch.Tensor, target: torch.Tensor) -> float:
-   467:     pred = logits.argmax(dim=1, keepdim=True)
-   468:     return 100.0 * pred.eq(target.view_as(pred)).sum().item() / len(target)
-   469: 
-   470: 
-   471: def compute_cleaner_metrics(x: torch.Tensor, clean_indicator: torch.Tensor, rho: float) -> tuple[float, float, float]:
-   472:     x_bi = (x >= 0).float()
-   473:     clean = x_bi * clean_indicator
-   474:     precision = clean.mean() / (x_bi.mean() + 1e-8)
-   475:     recall = clean.mean() / (1.0 - rho + 1e-8)
-   476:     f1 = 100.0 * 2.0 * precision * recall / (precision + recall + 1e-8)
-   477:     return scalar_to_float(precision), scalar_to_float(recall), scalar_to_float(f1)
-   478: 
-   479: 
-   480: def make_eval_record(
-   481:     step: int,
-   482:     train_loss: torch.Tensor | float,
-   483:     val_loss: torch.Tensor | float,
-   484:     test_accuracy: float,
-   485:     f1_score: float,
-   486:     cleaner_precision: float,
-   487:     cleaner_recall: float,
-   488:     aux_value: torch.Tensor | float,
-   489:     runtime_sec: float,
-   490: ) -> HypercleanEval:
-   491:     return HypercleanEval(
-   492:         step=step,
-   493:         train_loss=scalar_to_float(train_loss),
-   494:         val_loss=scalar_to_float(val_loss),
-   495:         test_accuracy=float(test_accuracy),
-   496:         f1_score=float(f1_score),
-   497:         cleaner_precision=float(cleaner_precision),
-   498:         cleaner_recall=float(cleaner_recall),
-   499:         aux_value=scalar_to_float(aux_value),
-   500:         runtime_sec=float(runtime_sec),
+   421: def resolve_dataset_root(config: HypercleanConfig) -> str:
+   422:     preferred = Path(config.dataset_root)
+   423:     if preferred.exists():
+   424:         return str(preferred)
+   425:     for candidate in (Path("/tmp/mnist"), Path("./data/mnist")):
+   426:         if candidate.exists():
+   427:             return str(candidate)
+   428:     return str(preferred)
+   429:
+   430:
+   431: def load_hyperclean_splits(seed: int, device: torch.device) -> tuple[HypercleanSplit, HypercleanSplit, HypercleanSplit]:
+   432:     set_global_seed(seed)
+   433:     config = DEFAULT_HYPERCLEAN
+   434:     dataset = datasets.MNIST(root=resolve_dataset_root(config), train=True, download=False)
+   435:     number_list = list(range(dataset.targets.shape[0]))
+   436:     random.shuffle(number_list)
+   437:
+   438:     tr_end = config.train_size
+   439:     val_end = tr_end + config.val_size
+   440:     test_end = val_end + config.test_size
+   441:
+   442:     train = HypercleanSplit(dataset.data[number_list[:tr_end], :, :], dataset.targets[number_list[:tr_end]])
+   443:     val = HypercleanSplit(dataset.data[number_list[tr_end:val_end], :, :], dataset.targets[number_list[tr_end:val_end]])
+   444:     test = HypercleanSplit(dataset.data[number_list[val_end:test_end], :, :], dataset.targets[number_list[val_end:test_end]])
+   445:
+   446:     train.pollute(config.pollute_rate)
+   447:     train.flatten()
+   448:     val.flatten()
+   449:     test.flatten()
+   450:     train.to_device(device)
+   451:     val.to_device(device)
+   452:     test.to_device(device)
+   453:     return train, val, test
+   454:
+   455:
+   456: def make_model(net: str, device: torch.device) -> nn.Module:
+   457:     if net == "linear":
+   458:         return nn.Sequential(nn.Linear(784, 10)).to(device)
+   459:     if net == "mlp":
+   460:         return nn.Sequential(nn.Linear(784, 300), nn.Sigmoid(), nn.Linear(300, 10)).to(device)
+   461:     raise ValueError(f"Unsupported network: {net}")
+   462:
+   463:
+   464: def compute_accuracy(logits: torch.Tensor, target: torch.Tensor) -> float:
+   465:     pred = logits.argmax(dim=1, keepdim=True)
+   466:     return 100.0 * pred.eq(target.view_as(pred)).sum().item() / len(target)
+   467:
+   468:
+   469: def compute_cleaner_metrics(x: torch.Tensor, clean_indicator: torch.Tensor, rho: float) -> tuple[float, float, float]:
+   470:     x_bi = (x >= 0).float()
+   471:     clean = x_bi * clean_indicator
+   472:     precision = clean.mean() / (x_bi.mean() + 1e-8)
+   473:     recall = clean.mean() / (1.0 - rho + 1e-8)
+   474:     f1 = 100.0 * 2.0 * precision * recall / (precision + recall + 1e-8)
+   475:     return scalar_to_float(precision), scalar_to_float(recall), scalar_to_float(f1)
+   476:
+   477:
+   478: def make_eval_record(
+   479:     step: int,
+   480:     train_loss: torch.Tensor | float,
+   481:     val_loss: torch.Tensor | float,
+   482:     test_accuracy: float,
+   483:     f1_score: float,
+   484:     cleaner_precision: float,
+   485:     cleaner_recall: float,
+   486:     aux_value: torch.Tensor | float,
+   487:     runtime_sec: float,
+   488: ) -> HypercleanEval:
+   489:     return HypercleanEval(
+   490:         step=step,
+   491:         train_loss=scalar_to_float(train_loss),
+   492:         val_loss=scalar_to_float(val_loss),
+   493:         test_accuracy=float(test_accuracy),
+   494:         f1_score=float(f1_score),
+   495:         cleaner_precision=float(cleaner_precision),
+   496:         cleaner_recall=float(cleaner_recall),
+   497:         aux_value=scalar_to_float(aux_value),
+   498:         runtime_sec=float(runtime_sec),
+   499:     )
+   500:
 
 [truncated: showing at most 500 lines / 60000 bytes from penalized-bilevel-gradient-descent/mlsbench/custom_strategy.py]
 ```

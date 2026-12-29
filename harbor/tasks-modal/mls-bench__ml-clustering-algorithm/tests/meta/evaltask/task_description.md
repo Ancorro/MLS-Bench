@@ -24,7 +24,7 @@ class CustomClustering(BaseEstimator, ClusterMixin):
         ...
 ```
 
-Available imports (already in the FIXED section): `numpy`, `sklearn.base.BaseEstimator`, `sklearn.base.ClusterMixin`, `sklearn.preprocessing.StandardScaler`, `sklearn.metrics.*`. You may import any module from `scikit-learn`, `numpy`, or `scipy`.
+Available imports (already in the FIXED section): `numpy`, `sklearn.base.BaseEstimator`, `sklearn.base.ClusterMixin`, `sklearn.preprocessing.StandardScaler`, the sklearn.metrics functions adjusted_rand_score, normalized_mutual_info_score and silhouette_score. You may import any module from `scikit-learn`, `numpy`, or `scipy`.
 
 ## Fixed Pipeline & Evaluation
 Datasets:

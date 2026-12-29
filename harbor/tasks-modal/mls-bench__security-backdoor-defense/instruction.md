@@ -36,7 +36,7 @@ class BackdoorDefense:
 - `labels`: training labels after poisoning.
 - `poison_fraction`: approximate fraction of poisoned points in the training data.
 - `logits`: model logits of shape `(N, C)`.
-- Return value from `score_samples`: 1-D suspicion scores; higher means more suspicious.
+- Return value from `score_samples`: a 1-D array with one non-NaN suspicion score per training example; higher means more suspicious.
 
 The model architecture, poison injection process, filtering budget, and retraining schedule are fixed.
 

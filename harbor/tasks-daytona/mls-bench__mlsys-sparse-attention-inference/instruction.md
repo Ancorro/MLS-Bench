@@ -158,7 +158,7 @@ Other files you may **read** for context (do not modify):
      4: by the harness, which calls ``forward(q, k, v, is_causal=True, scale=...)``
      5: once per attention layer (q/k/v already shaped (B, H, N, D), GQA replicated).
      6: The harness reads the mask in ``self.last_mask`` after every forward, computes
-     7: the density from it, checks the output against it, and aborts if density > 0.25.
+     7: the density from it, checks the output against it, and aborts above mean density 0.27 (0.25 budget plus 0.02 slack).
      8: 
      9: PERFORMANCE — read this before redesigning forward(). At N=8192 a naïve
     10: ``einsum + softmax + einsum`` materializes a 3 GB bf16 attention matrix per

@@ -24,7 +24,7 @@ Not editable: the `get_lr` function. The schedule's *shape* (linear warmup → c
 
 ### Interface contract
 - `configure_optimizers(self, weight_decay, learning_rate, betas, device_type)` — keep this signature; it receives the config values after `CONFIG_OVERRIDES` is applied.
-- The returned object must support `.zero_grad()`, `.step()`, and `.param_groups`, where each `param_group` is a dict holding a `'params'` list. The training loop sets `param_group['lr'] = lr * param_group.get('lr_scale', 1.0)` every iteration, so a group that needs a different step size than the scheduled one (e.g. Muon's much larger LR) should carry an `'lr_scale'` key rather than ignore `'lr'`.
+- The returned object must support `.zero_grad(set_to_none=True)`, `.step()`, and `.param_groups`, where each `param_group` is a dict holding a `'params'` list. The training loop sets `param_group['lr'] = lr * param_group.get('lr_scale', 1.0)` every iteration, so a group that needs a different step size than the scheduled one (e.g. Muon's much larger LR) should carry an `'lr_scale'` key rather than ignore `'lr'`.
 - Gradient clipping (`clip_grad_norm_` to `grad_clip`) runs in the training loop before `.step()`; you can change its threshold via `CONFIG_OVERRIDES` but not move it into the optimizer.
 
 ## Reference baselines
@@ -67,7 +67,7 @@ Other files you may **read** for context (do not modify):
 
 ```python
      1: """Custom GPT-2 Pretraining Script
-     2: Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+     2: Based on Andrej Karpathy's nanoGPT.
      3: """
      4: 
      5: import math

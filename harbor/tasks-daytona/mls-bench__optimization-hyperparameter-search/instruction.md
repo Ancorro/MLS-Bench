@@ -41,11 +41,11 @@ class CustomHPOStrategy:
             space: SearchSpace with .params (list of HParam), .dim,
                    .sample_uniform(rng), .clip(config)
             history: list of Trial(config, score, budget) from past evals
-            budget_left: remaining budget in full-fidelity units
+            budget_left: remaining full-fidelity units rounded down, possibly zero
 
         Returns:
             config: dict mapping hyperparameter names to values
-            fidelity: float in (0, 1] for multi-fidelity evaluation
+            fidelity: finite float clipped to [0.1, 1.0] before evaluation
         """
 ```
 

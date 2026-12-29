@@ -10,9 +10,9 @@ Few-shot classification recognizes new classes from a handful of labeled example
 - **Query adaptation**: cross-attention, transductive inference, LSTM context.
 
 Reference baselines (provided as read-only modules):
-- **Prototypical Networks** — Snell, Swersky, Zemel, NeurIPS 2017 ([arXiv:1703.05175](https://arxiv.org/abs/1703.05175)). Class prototype = mean embedding of support; query classified by negative squared Euclidean distance.
+- **Prototypical Networks** — Snell, Swersky, Zemel, NeurIPS 2017 ([arXiv:1703.05175](https://arxiv.org/abs/1703.05175)). Class prototype = mean embedding of support; query classified by negative Euclidean distance.
 - **Matching Networks** — Vinyals, Blundell, Lillicrap, Kavukcuoglu, Wierstra, NeurIPS 2016 ([arXiv:1606.04080](https://arxiv.org/abs/1606.04080)). Cosine attention over support embeddings; weighted-sum label prediction (no fine-tuning at test time).
-- **Relation Networks** — Sung, Yang, Zhang, Xiang, Torr, Hospedales, CVPR 2018 ([arXiv:1711.06025](https://arxiv.org/abs/1711.06025)). A learned MLP scores the relation between query feature and class prototype, replacing fixed metrics.
+- **Relation Networks** — Sung, Yang, Zhang, Xiang, Torr, Hospedales, CVPR 2018 ([arXiv:1711.06025](https://arxiv.org/abs/1711.06025)). A convolutional network scores each query and class prototype pair, replacing fixed metrics.
 
 ## Model Interface
 Implement `CustomFewShotMethod` in `custom_fewshot.py`:

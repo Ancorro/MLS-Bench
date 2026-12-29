@@ -94,6 +94,10 @@ def _trustworthiness(X_high, X_low, n_neighbors=7):
 
     k = min(n_neighbors, n - 1)
 
+    # Put self first even when distinct samples have identical coordinates.
+    np.fill_diagonal(D_high, -np.inf)
+    np.fill_diagonal(D_low, -np.inf)
+
     # Ranks in original space
     ranks_high = np.zeros_like(D_high, dtype=int)
     for i in range(n):
@@ -129,6 +133,10 @@ def _continuity(X_high, X_low, n_neighbors=7):
     D_low = cdist(X_low, X_low, metric="sqeuclidean")
 
     k = min(n_neighbors, n - 1)
+
+    # Put self first even when distinct samples have identical coordinates.
+    np.fill_diagonal(D_high, -np.inf)
+    np.fill_diagonal(D_low, -np.inf)
 
     # Ranks in low-dimensional space
     ranks_low = np.zeros_like(D_low, dtype=int)
@@ -244,7 +252,7 @@ def evaluate(dataset_name: str, seed: int = 42, n_neighbors: int = 7):
     print("Running custom dimensionality reduction ...", flush=True)
     t0 = time.time()
     reducer = CustomDimReduction(n_components=2, random_state=seed)
-    X_reduced = reducer.fit_transform(X)
+    X_reduced = reducer.fit_transform(X.copy())
     elapsed = time.time() - t0
     print(f"TRAIN_METRICS dataset={dataset_name} elapsed={elapsed:.2f}s", flush=True)
 

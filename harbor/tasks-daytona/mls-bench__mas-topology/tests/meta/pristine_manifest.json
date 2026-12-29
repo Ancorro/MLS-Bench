@@ -4034,7 +4034,7 @@
   "chatdev-macnet/chatdev/utils.py": "a35f6a561e83ffa2e230142f1a4dd2d81d8e8395362248b13fa9102148958a1a",
   "chatdev-macnet/chatdev/waiting.py": "763be8be933737a3a89036859355eda9fac8d70201ba9a3d754733badf245962",
   "chatdev-macnet/config.yaml": "31095f42d4fa66324548d552e80f05d8d390b95094afa74bdef0b032bfa49856",
-  "chatdev-macnet/custom_topology.py": "69965554e9dc7b49dda9556e8d34daaef280ad6d4a22374a60e1bcfb1483934f",
+  "chatdev-macnet/custom_topology.py": "9ab4d05036544db1a3b11490062799652c5ef601bfb3eef62b1f011ec8b81afe",
   "chatdev-macnet/generate_graph.py": "7a2460330dca2f181e9a624155c42d69db9a01cef3bc4aa1a927e88688c9564f",
   "chatdev-macnet/graph.py": "38e5781dcec18592f5a46bd72cd6cad0bbb61a6ed341f4c8d323118a7c603a3f",
   "chatdev-macnet/misc/agent_deploy.png": "3d2e0536ad101ced963e92dfd175fb873093c7c523bc4441bf34a2d4918484a0",
@@ -4050,6 +4050,6 @@
   "chatdev-macnet/run.py": "59d9c24ea804cba93fc09cd0f33507ef12416ed118386b3b0493c5295efb0551",
   "chatdev-macnet/run_humaneval.py": "092b0946cc224dee3a79ddd2df566a13f6fc9150bf78acf36974d34958e15b6d",
   "chatdev-macnet/run_srdd.py": "692033e6a6980374ad0bb40b251085f15fdbbf4fd9d6a47b6edb0917db6e3e8e",
-  "chatdev-macnet/run_with_topology.py": "805356f63fbe6f63a3718767ad96665506e0e2cb1699adb99ca1ebaf76fc862c",
+  "chatdev-macnet/run_with_topology.py": "2a8f874a7165d6ae90e6d83d571574acc8bafa383e307c0b5e6fbbb7c4f59b73",
   "chatdev-macnet/srdd_queries.json": "333bc9f94935eb6f30104f86c75092dbf13756631178d48a40b75f04b036e42a"
 }

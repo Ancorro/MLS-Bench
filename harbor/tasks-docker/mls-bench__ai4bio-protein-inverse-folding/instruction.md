@@ -51,7 +51,7 @@ Helper functions available in the FIXED section above the editable region:
 - `knn_graph(X_ca, mask, k)`: Build k-nearest neighbor graph from CA coordinates.
 
 ## Fixed Pipeline
-The training and evaluation pipeline (data, splits, training loop, padding/masking, optimizer, schedule, loss, and metrics) is fixed by the harness and not part of the contribution. Evaluation reports amino-acid sequence recovery.
+The training and evaluation pipeline (data, splits, training loop, padding/masking, optimizer, schedule, loss, and metrics) is fixed by the harness and not part of the contribution. The second editable region allows `learning_rate`, `dropout`, `num_encoder_layers`, and `batch_size` in `CONFIG_OVERRIDES`. Aim for higher amino-acid recovery and lower perplexity. The two normalized measures carry equal weight.
 
 ## Your Workspace
 
@@ -579,7 +579,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

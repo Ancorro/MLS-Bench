@@ -407,7 +407,9 @@ def run_benchmark(dataset: str, seed: int, target_coverage: float, output_dir: s
     policy = SelectivePolicy(target_coverage=target_coverage, random_state=seed)
     policy.fit(cal_probs, y[cal_idx], groups[cal_idx], X=X[cal_idx])
     cal_accept = policy.predict_accept(cal_probs, groups[cal_idx], X=X[cal_idx])
-    test_accept = policy.predict_accept(test_probs, groups[test_idx], X=X[test_idx])
+    test_accept = np.asarray(policy.predict_accept(test_probs, groups[test_idx], X=X[test_idx]))
+    if test_accept.size != len(test_idx):
+        raise ValueError("predict_accept must return one decision per test example")
     test_scores = policy.acceptance_score(test_probs, groups[test_idx], X=X[test_idx])
 
     train_acc = float(np.mean(model.predict(X[fit_idx]) == y[fit_idx]))
@@ -415,8 +417,7 @@ def run_benchmark(dataset: str, seed: int, target_coverage: float, output_dir: s
     train_summary = {
         "train_accuracy": train_acc,
         "cal_accuracy": cal_acc,
-        "cal_coverage": float(cal_accept.mean()),
-        "policy_threshold": float(getattr(policy, "threshold_", 0.0)),
+        "cal_coverage": float(np.mean(cal_accept)),
     }
     _print_metrics("TRAIN_METRICS", train_summary)
 

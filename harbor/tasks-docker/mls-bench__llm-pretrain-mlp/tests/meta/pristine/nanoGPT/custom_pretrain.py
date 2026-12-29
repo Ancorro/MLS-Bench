@@ -1,5 +1,5 @@
 """Custom GPT-2 Pretraining Script
-Based on Andrej Karpathy's nanoGPT, evaluated on FineWeb dataset.
+Based on Andrej Karpathy's nanoGPT.
 """
 
 import math

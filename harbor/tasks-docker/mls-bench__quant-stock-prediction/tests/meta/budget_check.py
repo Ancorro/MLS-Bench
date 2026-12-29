@@ -56,9 +56,17 @@ def count_torch_params(obj):
             attr = getattr(obj, attr_name)
         except Exception:
             continue
-        if isinstance(attr, torch.nn.Module) and id(attr) not in seen:
-            seen.add(id(attr))
-            total += sum(p.numel() for p in attr.parameters())
+        if isinstance(attr, torch.nn.Module):
+            params = attr.parameters()
+        elif isinstance(attr, torch.nn.Parameter):
+            params = (attr,)
+        else:
+            continue
+        # A submodule or tied parameter may be reachable via several attributes.
+        for param in params:
+            if id(param) not in seen:
+                seen.add(id(param))
+                total += param.numel()
     return total
 
 
@@ -108,8 +116,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
 neural_baselines = {k: v for k, v in baseline_params.items() if v > 0}
 
 if not neural_baselines:
-    print("WARNING: no neural baselines found, skipping budget check")
-    sys.exit(0)
+    sys.exit("Cannot establish the parameter budget: no neural baseline could be evaluated.")
 
 max_baseline = max(neural_baselines.values())
 max_name = max(neural_baselines, key=neural_baselines.get)

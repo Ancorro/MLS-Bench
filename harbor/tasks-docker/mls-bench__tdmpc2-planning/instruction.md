@@ -19,8 +19,6 @@ Design and implement a custom trajectory optimization algorithm for online plann
 Alternative planning approaches could improve sample efficiency, convergence speed, or final performance:
 - **Cross-Entropy Method (CEM)**: simpler elite selection without softmax weighting.
 - **iCEM** (Pinneri et al., CoRL 2020, arXiv:2008.06389): improved CEM with temporally correlated (colored) noise and keep-elites.
-- **Gradient-based planning**: backpropagating through the world model.
-- **Hybrid approaches**: combining sampling with gradient refinement.
 - **Adaptive methods**: adjusting sampling parameters during optimization.
 
 ## What You Can Modify

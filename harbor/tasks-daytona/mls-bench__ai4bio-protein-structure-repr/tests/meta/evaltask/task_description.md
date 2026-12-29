@@ -24,7 +24,7 @@ Implement the `ProteinEncoder` class and any helper modules in `custom_protein_e
    - Returns: `node_emb` (N, out_dim) per-node embeddings, `graph_emb` (B, out_dim) per-graph embeddings
 
 ## Fixed Pipeline
-Node-feature computation, dataset construction, batching, classifier heads, training/evaluation loops, and metric computation are all fixed. The contribution is the encoder architecture only.
+Node-feature computation, dataset construction, batching, classifier heads, training/evaluation loops, and metric computation are all fixed. You may edit the encoder architecture and set `learning_rate` and `epochs` in `CONFIG_OVERRIDES`.
 
 ## Evaluation
 The encoder is evaluated on three protein function/structure prediction benchmarks:
@@ -41,7 +41,7 @@ The encoder is evaluated on three protein function/structure prediction benchmar
 - Predicts protein fold from the SCOPe/CATH hierarchy.
 - Metric: **accuracy** (top-1).
 
-Higher is better for all metrics. Test loss is also recorded by the scoring code.
+Each setting gives equal weight to its normalized prediction metric (higher is better) and normalized test loss (lower is better).
 
 ## Editable Region
 The section between `EDITABLE SECTION START` and `EDITABLE SECTION END` markers in `custom_protein_encoder.py` is editable. You may define any helper classes, layers, or functions within this region. The region must contain a `ProteinEncoder` class with the interface described above.

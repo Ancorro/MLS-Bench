@@ -201,6 +201,12 @@ def _count_denoiser_forwards(raw_model):
     return DenoiserHandle(), (lambda: n[0])
 
 
+def _check_output_shape(output, prompt_len, gen_length):
+    expected = (1, prompt_len + gen_length)
+    if not torch.is_tensor(output) or tuple(output.shape) != expected:
+        raise ValueError(f"decode must return a token tensor of shape {expected}")
+
+
 def _measured_steps(forward_count, before: int, reported, n_warned: list) -> int:
     """Forward passes the decoder actually made in one decode() call."""
     used = forward_count() - before
@@ -260,6 +266,7 @@ def eval_math(model, tokenizer, decoder: DemaskDecoder, problems: list[dict],
         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
                                      block_length)
         used = _measured_steps(forward_count, before, used, n_warned)
+        _check_output_shape(x_out, input_ids.shape[1], gen_length)
         gen_text = tokenizer.batch_decode(
             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
         pred = ku.extract_math_answer(ex["problem"], gen_text)
@@ -326,6 +333,7 @@ def eval_humaneval(model, tokenizer, decoder: DemaskDecoder,
         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
                                      block_length)
         used = _measured_steps(forward_count, before, used, n_warned)
+        _check_output_shape(x_out, input_ids.shape[1], gen_length)
         gen_text = tokenizer.batch_decode(
             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
         eos = tokenizer.eos_token or ""
@@ -457,6 +465,7 @@ def eval_text(model, tokenizer, decoder: DemaskDecoder, raw_texts: list[str],
         before = forward_count()
         x_out, used = decoder.decode(model, ids, gen_length, steps, block_length)
         used = _measured_steps(forward_count, before, used, n_warned)
+        _check_output_shape(x_out, ids.shape[1], gen_length)
         gen = tokenizer.decode(x_out[0, ids.shape[1]:].tolist(),
                                skip_special_tokens=True)
         gen = _truncate_at_eos(gen)

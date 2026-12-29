@@ -44,7 +44,7 @@ The input contains 48 variables: 3 surface constants (land-sea mask, orography, 
 You have access to standard PyTorch modules (`nn.Linear`, `nn.MultiheadAttention`, `nn.LayerNorm`, etc.) and `torch.nn.functional`. The FIXED section imports `torch`, `torch.nn`, and `torch.nn.functional as F`.
 
 ## Fixed Pipeline
-The training and evaluation pipeline (backbone, tokenization, data, optimizer, schedule, and metric) is fixed by the harness and not editable.
+The training and evaluation pipeline (backbone, tokenization, data, optimizer, schedule, and metric) is fixed by the harness. You may also set `learning_rate`, `weight_decay`, `warmup_steps`, `patience`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
 
 ## Reference Baselines
 - **cross_attention**: ClimaX default aggregation. A learnable query token attends to all V variable tokens at each spatial location via multi-head cross-attention, producing one token per location.

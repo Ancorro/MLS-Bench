@@ -147,7 +147,7 @@ def compute_brier_score(probs, labels, n_classes):
         return brier_score_loss(labels, probs)
     else:
         lb = LabelBinarizer()
-        lb.classes_ = np.arange(n_classes)
+        lb.fit(np.arange(n_classes))
         labels_onehot = lb.transform(labels)
         if n_classes == 2:
             labels_onehot = np.column_stack([1 - labels_onehot, labels_onehot])
@@ -326,6 +326,8 @@ def main():
     # Validate output shape and values
     assert test_probs_cal.shape == test_probs_uncal.shape, \
         f"Shape mismatch: {test_probs_cal.shape} vs {test_probs_uncal.shape}"
+    if not np.isfinite(test_probs_cal).all() or np.any((test_probs_cal < 0) | (test_probs_cal > 1)):
+        raise ValueError("Calibrated probabilities must be finite and in [0, 1]")
     if test_probs_cal.ndim == 2:
         row_sums = test_probs_cal.sum(axis=1)
         assert np.allclose(row_sums, 1.0, atol=1e-3), \

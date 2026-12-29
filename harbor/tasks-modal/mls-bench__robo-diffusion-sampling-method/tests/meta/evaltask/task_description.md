@@ -23,7 +23,7 @@ The setup builds on **CleanDiffuser** (Dong et al., NeurIPS 2024, arXiv:2406.095
 - Candidate selection, D4RL environment names, seeds, and vectorized evaluation
 
 ## How NFE Is Counted
-NFE is **measured, not declared**: fixed code outside `sample_actions` wraps the denoiser in a counter and hands the sampler only that counted `policy` facade (never the actor, the critic or the raw network), and reports the average number of network evaluations per action sample. A denoiser call counts one evaluation per `num_envs × num_candidates` rows of `x_t` it carries, rounded up: the usual call on the full candidate batch costs 1, and batching several timesteps or candidate sets into one call costs what the separate calls would. `policy.denoiser`, directly or through `policy.sample`, is the only diffusion network the sampler may evaluate, and a sampler that makes no evaluation is rejected. Writing your own reverse process is therefore in scope — a sampler that spends 40 evaluations is scored as 40 no matter what any config field says, and one that reaches the same return in 10 is scored as 10.
+NFE is **measured, not declared**: fixed code outside `sample_actions` wraps the denoiser in a counter and hands the sampler only that counted `policy` facade (never the actor, the critic or the raw network), and reports the average number of network evaluations per action sample rounded up to the next integer when fractional. A denoiser call counts one evaluation per `num_envs × num_candidates` rows of `x_t` it carries, rounded up: the usual call on the full candidate batch costs 1, and batching several timesteps or candidate sets into one call costs what the separate calls would. `policy.denoiser`, directly or through `policy.sample`, is the only diffusion network the sampler may evaluate, and a sampler that makes no evaluation is rejected. Writing your own reverse process is therefore in scope — a sampler that spends 40 evaluations is scored as 40 no matter what any config field says, and one that reaches the same return in 10 is scored as 10.
 
 ## Evaluation
 Evaluated on three D4RL MuJoCo environments:
@@ -51,7 +51,7 @@ NFE penalty cheat-sheet:
 | 50             | 0.549   |                        |
 | 100            | 0.259   | DDPM baseline          |
 
-Task score is the geometric mean of the three env scores. **Submitting at lower NFE is strictly preferred when quality is comparable.**
+Task score is the geometric mean of the three env scores. At equal quality, reducing NFE improves the score down to 10 evaluations. At 10 or fewer, the multiplier stays at 1.
 
 ## Baselines
 

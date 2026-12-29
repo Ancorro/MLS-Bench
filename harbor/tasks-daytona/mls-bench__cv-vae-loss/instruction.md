@@ -43,7 +43,7 @@ class VAELoss(nn.Module):
         # Initialize loss components here.
 
     def forward(self, recon, target, posterior, step):
-        # recon:     [B, 3, 32, 32] reconstructed images in [-1, 1].
+        # recon:     [B, 3, 32, 32] raw decoder outputs (may exceed [-1, 1]).
         # target:    [B, 3, 32, 32] original images in [-1, 1].
         # posterior: DiagonalGaussianDistribution.
         #              - posterior.kl() -> KL divergence per sample.
@@ -141,7 +141,7 @@ stay unchanged.
     35:     TODO: Design your loss function for training a KL-regularized VAE.
     36: 
     37:     The loss function receives:
-    38:         recon:     Reconstructed images [B, 3, 32, 32] in [-1, 1]
+    38:         recon:     Raw decoder outputs [B, 3, 32, 32], not clamped
     39:         target:    Original images [B, 3, 32, 32] in [-1, 1]
     40:         posterior: DiagonalGaussianDistribution from the encoder
     41:                    - posterior.kl()       -> KL divergence [B, ...]

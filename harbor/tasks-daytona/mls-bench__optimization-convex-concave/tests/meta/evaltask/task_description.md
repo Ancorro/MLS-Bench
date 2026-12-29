@@ -21,6 +21,7 @@ The benchmark harness, problem definitions, update-noise model, official iterati
   - `delta_nu`: official `(delta, nu)` problem with `d = 100`, `delta = 1e-2`, `nu = 5e-5`, `n = 6000`, `tau = 1`, `sigma = 0.02`, `z0 ~ N(0, I)` under the script's fixed RNG seed.
 - The harness mirrors the official scripts' additive Gaussian update noise, not the earlier generalized SFO sweep variant.
 - Evaluation uses the official per-problem iteration counts and the same gradient-norm quantities plotted by the scripts.
+- The listed noise levels are the defaults. The low-noise run multiplies both by 0.1. A held-out run also varies the scale. Each setting scores the mean and both individual final norms, plus the area under the log-gradient versus log-iteration curve, equally.
 - Main metric: `final_gradient_norm` (mean of the two official final gradient norms; lower is better).
 
 ## Interface Notes

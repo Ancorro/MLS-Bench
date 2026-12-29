@@ -1,4 +1,4 @@
 {
   "pytorch-vision/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "pytorch-vision/custom_residual.py": "5c6602761c2ae141030226c775fe7c6b3638dc3d8b90dbc9c5c44e6179c80344"
+  "pytorch-vision/custom_residual.py": "a3840cdd7f90778e5f8c377ab7b07df34e73b104288399414a2ef8511e870e9d"
 }

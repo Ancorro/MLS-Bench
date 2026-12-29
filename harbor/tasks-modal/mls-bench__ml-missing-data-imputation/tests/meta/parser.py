@@ -65,7 +65,7 @@ class Parser(OutputParser):
             except Exception:
                 continue
             X_scaled, y, mask, task_type = dgp.truth(env, seed)
-            if X_imputed.shape != X_scaled.shape:
+            if X_imputed.shape != X_scaled.shape or not np.isfinite(X_imputed).all():
                 continue
             rmse = float(dgp.compute_imputation_rmse(X_scaled, X_imputed, mask))
             downstream = float(

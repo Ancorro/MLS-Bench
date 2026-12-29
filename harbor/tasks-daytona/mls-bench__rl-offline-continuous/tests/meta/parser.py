@@ -13,6 +13,7 @@ Metrics are keyed by dataset name, e.g. d4rl_score_halfcheetah_medium_v2.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
@@ -73,18 +74,19 @@ class Parser(OutputParser):
         eval_lines: list[str] = []
 
         for line in output.splitlines():
-            match = re.search(r"D4RL score:\s*(-?[\d.]+(?:e[+-]?\d+)?|nan|inf|-inf)", line, re.IGNORECASE)
+            match = re.search(r"D4RL score:\s*(\S+)", line, re.IGNORECASE)
             if match:
-                raw = match.group(1).lower()
-                score = float(raw)
-                # Keep NaN/inf in eval_lines for feedback but filter from scores
                 eval_lines.append(line.strip())
-                if not (score != score or abs(score) == float("inf")):  # skip NaN/inf
-                    scores.append(score)
+                try:
+                    scores.append(float(match.group(1)))
+                except ValueError:
+                    scores.append(float("nan"))
 
         metrics: dict = {}
         feedback = ""
 
+        if scores and not math.isfinite(scores[-1]):
+            return "Invalid final D4RL score: " + eval_lines[-1], {}
         if scores:
             # Use the last score as the final evaluation metric
             final_score = scores[-1]

@@ -32,10 +32,10 @@ The model receives two inputs per mutant:
 The training and evaluation pipeline (data, embeddings, train/test loop, splits, and metric) is fixed by the harness and not editable. The only learnable degrees of freedom are (a) the `MutationPredictor` architecture and (b) optimizer hyperparameters exposed via `CONFIG_OVERRIDES` in `main()` (allowed keys: `learning_rate`, `weight_decay`).
 
 ## Baselines
-Reference baselines on the same fixed pipeline, differing only in the prediction head:
-- **Ridge regression** on concatenated `[embedding, delta_embedding]` features.
-- **MLP** prediction head over the same concatenated features.
-- **Reshape-CNN** that reshapes the embedding into a 2D grid and applies small convolutions before regression.
+Reference baselines on the same fixed pipeline with permitted optimizer overrides:
+- **Ridge regression** on `delta_embedding`.
+- **MLP** prediction head on `delta_embedding`.
+- **Reshape-CNN** that concatenates `embedding` and `delta_embedding` and applies one-dimensional convolutions before regression.
 
 ## Editable Region
 The `MutationPredictor` class lives between `EDITABLE SECTION START` and `EDITABLE SECTION END` markers in `custom_mutation_pred.py`. You may define helper classes, layers, or functions within this region. The region must contain a `MutationPredictor` class that is an `nn.Module` with the specified interface.
@@ -444,7 +444,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

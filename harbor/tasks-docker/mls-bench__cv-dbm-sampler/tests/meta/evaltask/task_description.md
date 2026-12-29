@@ -6,7 +6,7 @@ Design a sampling algorithm for Diffusion Bridge Models (DBMs) that improves
 conditional generation quality on image-to-image translation tasks under a
 strict per-sample budget on the number of denoiser calls.
 
-Implement the algorithm inside the `sample_custom_bridge` function in
+Implement the algorithm inside the `sample_dbim` function in
 `dbim-codebase/ddbm/karras_diffusion.py`. The evaluation pipeline calls this function to
 generate target images from source conditions.
 
@@ -90,8 +90,8 @@ def sample_dbim(
 
 Evaluation runs multiple image-to-image and restoration workloads (e.g.
 Edges→Handbags, ImageNet center-inpainting). Metric: **FID — Fréchet Inception
-Distance**, lower is better. The parser also verifies the actual number of
-denoiser calls per sample and rejects runs that exceed the allowed budget.
+Distance**, lower is better. The denoiser wrapper counts calls and raises an error when the budget is
+exceeded. The parser rejects runs that report this error.
 
 The agent-facing budget is **NFE = 5 denoiser calls per sample**. The DDBM
 high-NFE baseline is a reference point only — it does not grant additional

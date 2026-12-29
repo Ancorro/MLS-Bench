@@ -11,7 +11,7 @@ diff = q_target - vf_pred
 loss = mean( |quantile - 1{diff < 0}| * diff**2 )
 ```
 
-When `quantile = 0.9`, overestimation (V > Q) is penalized 9× more than underestimation, so V(s) tracks the upper-tail of Q. The value function feeds the actor via advantage-weighted regression:
+When `quantile = 0.9`, underestimation (V < Q) is penalized 9× more than overestimation, so V(s) tracks the upper-tail of Q. The value function feeds the actor via advantage-weighted regression:
 
 ```
 w(s, a) = exp((Q(s, a) - V(s)) / beta)
@@ -35,8 +35,8 @@ You may restructure the function body, add helper computations, and use any PyTo
 
 ## Evaluation
 - **Metric**: `success_rate` — rollout success rate on the task (higher is better)
-- **Tasks**: Lift, Can, Square (robot manipulation with proficient human demonstrations)
+- **Tasks**: Tool Hang, Can, Square (robot manipulation with proficient human demonstrations)
 - **Dataset**: ~200 demonstrations with (s, a, r, s', done) transitions
 - **Training**: IQL with Q-ensemble (2 critics), GMM actor (5 modes), 2000 epochs × 100 steps
 - **Hyperparameters**: discount = 0.99, target_tau = 0.01, adv_beta = 1.0, vf_quantile = 0.9
-- **Rollout evaluation**: 50 episodes per task, horizon 400 steps, every 50 epochs
+- **Rollout evaluation**: 50 episodes per task, horizon 700 steps for Tool Hang and 400 for Can and Square, every 50 epochs

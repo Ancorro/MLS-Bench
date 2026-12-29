@@ -72,8 +72,9 @@ classification with standard Planetoid splits):
 | CiteSeer | 3,327  | 4,732  | 6       | 3,703    |
 | PubMed   | 19,717 | 44,338 | 3       | 500      |
 
-Fixed training pipeline: 200 epochs with early stopping (patience=50), Adam,
-`lr=0.01`, `weight_decay=5e-4`.
+Training runs for up to 200 epochs with early stopping (patience=50). Adam
+defaults to `lr=0.01` and `weight_decay=5e-4`. The runner reads optional
+`custom_lr` and `custom_wd` attributes from the model.
 
 Metrics: test accuracy and macro F1, both higher-is-better.
 

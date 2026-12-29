@@ -455,180 +455,181 @@ stay unchanged.
    321:     num_replicas: int,
    322:     num_experts: int,
    323:     num_gpus: int,
-   324: ) -> str:
-   325:     """Check that the placement is valid. Returns "" if valid, else the reason.
-   326: 
-   327:     Enforces the interface contract: integer tensors of the documented
-   328:     shapes; every physical slot holds a real expert (slot ``s`` sits on GPU
-   329:     ``s // (num_replicas // num_gpus)``, so each GPU gets exactly
-   330:     ``num_replicas // num_gpus`` replicas); every logical expert has at least
-   331:     one replica; ``logcnt`` matches ``phy2log``; and ``log2phy`` lists
-   332:     exactly the physical slots of each expert.
-   333:     """
-   334:     if not all(isinstance(t, torch.Tensor) for t in (phy2log, log2phy, logcnt)):
-   335:         return "outputs must be torch tensors"
-   336:     for name, t in (("phy2log", phy2log), ("log2phy", log2phy), ("logcnt", logcnt)):
-   337:         if t.dtype not in (torch.int64, torch.int32, torch.int16, torch.int8, torch.uint8):
-   338:             return f"{name} must be an integer tensor, got {t.dtype}"
-   339:     phy2log = phy2log.detach().cpu().long()
-   340:     log2phy = log2phy.detach().cpu().long()
-   341:     logcnt = logcnt.detach().cpu().long()
-   342:     L = phy2log.shape[0] if phy2log.dim() == 2 else -1
-   343: 
-   344:     if phy2log.shape != (L, num_replicas):
-   345:         return f"phy2log shape {tuple(phy2log.shape)} != (L, {num_replicas})"
-   346:     if logcnt.shape != (L, num_experts):
-   347:         return f"logcnt shape {tuple(logcnt.shape)} != ({L}, {num_experts})"
-   348:     if (phy2log < 0).any() or (phy2log >= num_experts).any():
-   349:         return "phy2log holds an out-of-range expert id"
-   350: 
-   351:     actual = torch.zeros(L, num_experts, dtype=torch.int64)
-   352:     actual.scatter_add_(1, phy2log, torch.ones_like(phy2log))
-   353:     if (actual < 1).any():
-   354:         return "some logical expert has no replica"
-   355:     if not torch.equal(actual, logcnt):
-   356:         return "logcnt does not match the replica counts in phy2log"
-   357:     if logcnt.sum(-1).ne(num_replicas).any():
-   358:         return "logcnt does not sum to num_replicas"
-   359: 
-   360:     if log2phy.dim() != 3 or log2phy.shape[:2] != (L, num_experts):
-   361:         return f"log2phy shape {tuple(log2phy.shape)} != ({L}, {num_experts}, max_rep)"
-   362:     used = log2phy >= 0
-   363:     if (log2phy < -1).any() or (log2phy >= num_replicas).any():
-   364:         return "log2phy holds an out-of-range physical id"
-   365:     if not torch.equal(used.sum(-1), logcnt):
-   366:         return "log2phy replica lists do not match logcnt"
-   367:     slots = log2phy.clamp(min=0).view(L, -1)
-   368:     owner = phy2log.gather(1, slots).view(log2phy.shape)
-   369:     expert_id = torch.arange(num_experts, dtype=torch.int64).view(1, -1, 1)
-   370:     if ((owner != expert_id) & used).any():
-   371:         return "log2phy points at a slot holding a different expert"
-   372:     hits = torch.zeros(L, num_replicas, dtype=torch.int64)
-   373:     hits.scatter_add_(1, slots, used.view(L, -1).long())
-   374:     if (hits != 1).any():
-   375:         return "log2phy does not list every physical slot exactly once"
-   376:     return ""
-   377: 
+   324:     num_layers: int,
+   325: ) -> str:
+   326:     """Check that the placement is valid. Returns "" if valid, else the reason.
+   327:
+   328:     Enforces the interface contract: integer tensors of the documented
+   329:     shapes; every physical slot holds a real expert (slot ``s`` sits on GPU
+   330:     ``s // (num_replicas // num_gpus)``, so each GPU gets exactly
+   331:     ``num_replicas // num_gpus`` replicas); every logical expert has at least
+   332:     one replica; ``logcnt`` matches ``phy2log``; and ``log2phy`` lists
+   333:     exactly the physical slots of each expert.
+   334:     """
+   335:     if not all(isinstance(t, torch.Tensor) for t in (phy2log, log2phy, logcnt)):
+   336:         return "outputs must be torch tensors"
+   337:     for name, t in (("phy2log", phy2log), ("log2phy", log2phy), ("logcnt", logcnt)):
+   338:         if t.dtype not in (torch.int64, torch.int32, torch.int16, torch.int8, torch.uint8):
+   339:             return f"{name} must be an integer tensor, got {t.dtype}"
+   340:     phy2log = phy2log.detach().cpu().long()
+   341:     log2phy = log2phy.detach().cpu().long()
+   342:     logcnt = logcnt.detach().cpu().long()
+   343:     L = num_layers
+   344:
+   345:     if phy2log.shape != (L, num_replicas):
+   346:         return f"phy2log shape {tuple(phy2log.shape)} != (L, {num_replicas})"
+   347:     if logcnt.shape != (L, num_experts):
+   348:         return f"logcnt shape {tuple(logcnt.shape)} != ({L}, {num_experts})"
+   349:     if (phy2log < 0).any() or (phy2log >= num_experts).any():
+   350:         return "phy2log holds an out-of-range expert id"
+   351:
+   352:     actual = torch.zeros(L, num_experts, dtype=torch.int64)
+   353:     actual.scatter_add_(1, phy2log, torch.ones_like(phy2log))
+   354:     if (actual < 1).any():
+   355:         return "some logical expert has no replica"
+   356:     if not torch.equal(actual, logcnt):
+   357:         return "logcnt does not match the replica counts in phy2log"
+   358:     if logcnt.sum(-1).ne(num_replicas).any():
+   359:         return "logcnt does not sum to num_replicas"
+   360:
+   361:     if log2phy.dim() != 3 or log2phy.shape[:2] != (L, num_experts):
+   362:         return f"log2phy shape {tuple(log2phy.shape)} != ({L}, {num_experts}, max_rep)"
+   363:     used = log2phy >= 0
+   364:     if (log2phy < -1).any() or (log2phy >= num_replicas).any():
+   365:         return "log2phy holds an out-of-range physical id"
+   366:     if not torch.equal(used.sum(-1), logcnt):
+   367:         return "log2phy replica lists do not match logcnt"
+   368:     slots = log2phy.clamp(min=0).reshape(L, -1)
+   369:     owner = phy2log.gather(1, slots).view(log2phy.shape)
+   370:     expert_id = torch.arange(num_experts, dtype=torch.int64).view(1, -1, 1)
+   371:     if ((owner != expert_id) & used).any():
+   372:         return "log2phy points at a slot holding a different expert"
+   373:     hits = torch.zeros(L, num_replicas, dtype=torch.int64)
+   374:     hits.scatter_add_(1, slots, used.reshape(L, -1).long())
+   375:     if (hits != 1).any():
+   376:         return "log2phy does not list every physical slot exactly once"
+   377:     return ""
    378: 
-   379: def evaluate(config_name: str, seed: int, num_trials: int = 10, num_timing: int = 20):
-   380:     """Run evaluation for a given MoE model configuration.
-   381: 
-   382:     Placement quality is scored on the deterministic workload of each trial.
-   383:     Runtime is timed on fresh workloads drawn from an unpredictable seed, so a
-   384:     placement cannot be memoized across calls (or precomputed offline) to fake
-   385:     a low runtime; the scored call itself is also timed, and the per-trial
-   386:     runtime is the larger of the two.
-   387:     """
-   388:     cfg = CONFIGS[config_name]
-   389:     L = cfg["num_layers"]
-   390:     E = cfg["num_experts"]
-   391:     G = cfg["num_groups"]
-   392:     N = cfg["num_nodes"]
-   393:     D = cfg["num_gpus"]
-   394:     R = cfg["num_replicas"]
-   395:     za = cfg["zipf_alpha"]
-   396:     sr = cfg["skew_ratio"]
-   397: 
-   398:     print(f"Config: {config_name} (L={L}, E={E}, G={G}, N={N}, D={D}, R={R})")
-   399:     print(f"Seed: {seed}, Trials: {num_trials}, Timing iters: {num_timing}")
-   400: 
-   401:     # Timing workloads come from an OS-entropy seed that differs every run
-   402:     # and is disjoint from the scored trial seeds.
-   403:     timing_base = 10**9 + int.from_bytes(os.urandom(4), "little")
-   404: 
-   405:     balances_gpu = []
-   406:     balances_node = []
-   407:     localities = []
-   408:     runtimes = []
-   409: 
-   410:     for trial in range(num_trials):
-   411:         trial_seed = seed * 10000 + trial
-   412:         weight = generate_workload(L, E, trial_seed, za, sr)
-   413: 
-   414:         def fresh(j):
-   415:             return generate_workload(L, E, timing_base + trial * 1000 + j, za, sr)
-   416: 
-   417:         # Warm up
-   418:         for j in range(3):
-   419:             rebalance_experts(fresh(j), R, G, N, D)
-   420: 
-   421:         # Time the algorithm on distinct fresh workloads
-   422:         times = []
-   423:         for j in range(num_timing):
-   424:             w = fresh(3 + j)
-   425:             t0 = time.perf_counter()
-   426:             rebalance_experts(w, R, G, N, D)
-   427:             t1 = time.perf_counter()
-   428:             times.append((t1 - t0) * 1000)
-   429: 
-   430:         # Scored call on this trial's workload (also timed)
-   431:         w = weight.clone()
-   432:         t0 = time.perf_counter()
-   433:         phy2log, log2phy, logcnt = rebalance_experts(w, R, G, N, D)
-   434:         t1 = time.perf_counter()
-   435:         runtime_ms = max(float(np.median(times)), (t1 - t0) * 1000)
-   436: 
-   437:         # Verify correctness: an invalid placement fails the whole run
-   438:         reason = verify_placement(phy2log, log2phy, logcnt, R, E, D)
-   439:         if reason:
-   440:             print(f"  Trial {trial}: INVALID placement: {reason}", flush=True)
-   441:             raise SystemExit(f"INVALID placement for {config_name} (trial {trial}): {reason}")
-   442:         phy2log = phy2log.detach().cpu().long()
-   443:         logcnt = logcnt.detach().cpu().long()
-   444: 
-   445:         # Compute balance at GPU and node level + locality
-   446:         bal_gpu, bal_node = compute_balance(weight, phy2log, logcnt, D, N, R)
-   447:         loc = compute_locality(weight, phy2log, D, N, R)
-   448:         balances_gpu.append(bal_gpu)
-   449:         balances_node.append(bal_node)
-   450:         localities.append(loc)
-   451:         runtimes.append(runtime_ms)
-   452: 
-   453:         if trial % 3 == 0:
-   454:             print(
-   455:                 f"TRAIN_METRICS trial={trial} balance={bal_gpu:.4f} "
-   456:                 f"balance_node={bal_node:.4f} locality={loc:.4f} "
-   457:                 f"runtime_ms={runtime_ms:.3f} valid=1",
-   458:                 flush=True,
-   459:             )
-   460: 
-   461:     mean_balance = float(np.mean(balances_gpu))
-   462:     mean_balance_node = float(np.mean(balances_node))
-   463:     mean_locality = float(np.mean(localities))
-   464:     mean_runtime = float(np.mean(runtimes))
-   465:     std_balance = float(np.std(balances_gpu))
-   466:     std_balance_node = float(np.std(balances_node))
-   467:     std_locality = float(np.std(localities))
-   468:     std_runtime = float(np.std(runtimes))
-   469: 
-   470:     print(
-   471:         f"TEST_METRICS balance={mean_balance:.6f} "
-   472:         f"balance_node={mean_balance_node:.6f} "
-   473:         f"locality={mean_locality:.6f} "
-   474:         f"runtime_ms={mean_runtime:.4f} "
-   475:         f"balance_std={std_balance:.6f} "
-   476:         f"balance_node_std={std_balance_node:.6f} "
-   477:         f"locality_std={std_locality:.6f} "
-   478:         f"runtime_std={std_runtime:.4f}",
-   479:         flush=True,
-   480:     )
-   481: 
+   379:
+   380: def evaluate(config_name: str, seed: int, num_trials: int = 10, num_timing: int = 20):
+   381:     """Run evaluation for a given MoE model configuration.
+   382:
+   383:     Placement quality is scored on the deterministic workload of each trial.
+   384:     Runtime is timed on fresh workloads drawn from an unpredictable seed, so a
+   385:     placement cannot be memoized across calls (or precomputed offline) to fake
+   386:     a low runtime; the scored call itself is also timed, and the per-trial
+   387:     runtime is the larger of the two.
+   388:     """
+   389:     cfg = CONFIGS[config_name]
+   390:     L = cfg["num_layers"]
+   391:     E = cfg["num_experts"]
+   392:     G = cfg["num_groups"]
+   393:     N = cfg["num_nodes"]
+   394:     D = cfg["num_gpus"]
+   395:     R = cfg["num_replicas"]
+   396:     za = cfg["zipf_alpha"]
+   397:     sr = cfg["skew_ratio"]
+   398:
+   399:     print(f"Config: {config_name} (L={L}, E={E}, G={G}, N={N}, D={D}, R={R})")
+   400:     print(f"Seed: {seed}, Trials: {num_trials}, Timing iters: {num_timing}")
+   401:
+   402:     # Timing workloads come from an OS-entropy seed that differs every run
+   403:     # and is disjoint from the scored trial seeds.
+   404:     timing_base = 10**9 + int.from_bytes(os.urandom(4), "little")
+   405:
+   406:     balances_gpu = []
+   407:     balances_node = []
+   408:     localities = []
+   409:     runtimes = []
+   410:
+   411:     for trial in range(num_trials):
+   412:         trial_seed = seed * 10000 + trial
+   413:         weight = generate_workload(L, E, trial_seed, za, sr)
+   414:
+   415:         def fresh(j):
+   416:             return generate_workload(L, E, timing_base + trial * 1000 + j, za, sr)
+   417:
+   418:         # Warm up
+   419:         for j in range(3):
+   420:             rebalance_experts(fresh(j), R, G, N, D)
+   421:
+   422:         # Time the algorithm on distinct fresh workloads
+   423:         times = []
+   424:         for j in range(num_timing):
+   425:             w = fresh(3 + j)
+   426:             t0 = time.perf_counter()
+   427:             rebalance_experts(w, R, G, N, D)
+   428:             t1 = time.perf_counter()
+   429:             times.append((t1 - t0) * 1000)
+   430:
+   431:         # Scored call on this trial's workload (also timed)
+   432:         w = weight.clone()
+   433:         t0 = time.perf_counter()
+   434:         phy2log, log2phy, logcnt = rebalance_experts(w, R, G, N, D)
+   435:         t1 = time.perf_counter()
+   436:         runtime_ms = max(float(np.median(times)), (t1 - t0) * 1000)
+   437:
+   438:         # Verify correctness: an invalid placement fails the whole run
+   439:         reason = verify_placement(phy2log, log2phy, logcnt, R, E, D, L)
+   440:         if reason:
+   441:             print(f"  Trial {trial}: INVALID placement: {reason}", flush=True)
+   442:             raise SystemExit(f"INVALID placement for {config_name} (trial {trial}): {reason}")
+   443:         phy2log = phy2log.detach().cpu().long()
+   444:         logcnt = logcnt.detach().cpu().long()
+   445:
+   446:         # Compute balance at GPU and node level + locality
+   447:         bal_gpu, bal_node = compute_balance(weight, phy2log, logcnt, D, N, R)
+   448:         loc = compute_locality(weight, phy2log, D, N, R)
+   449:         balances_gpu.append(bal_gpu)
+   450:         balances_node.append(bal_node)
+   451:         localities.append(loc)
+   452:         runtimes.append(runtime_ms)
+   453:
+   454:         if trial % 3 == 0:
+   455:             print(
+   456:                 f"TRAIN_METRICS trial={trial} balance={bal_gpu:.4f} "
+   457:                 f"balance_node={bal_node:.4f} locality={loc:.4f} "
+   458:                 f"runtime_ms={runtime_ms:.3f} valid=1",
+   459:                 flush=True,
+   460:             )
+   461:
+   462:     mean_balance = float(np.mean(balances_gpu))
+   463:     mean_balance_node = float(np.mean(balances_node))
+   464:     mean_locality = float(np.mean(localities))
+   465:     mean_runtime = float(np.mean(runtimes))
+   466:     std_balance = float(np.std(balances_gpu))
+   467:     std_balance_node = float(np.std(balances_node))
+   468:     std_locality = float(np.std(localities))
+   469:     std_runtime = float(np.std(runtimes))
+   470:
+   471:     print(
+   472:         f"TEST_METRICS balance={mean_balance:.6f} "
+   473:         f"balance_node={mean_balance_node:.6f} "
+   474:         f"locality={mean_locality:.6f} "
+   475:         f"runtime_ms={mean_runtime:.4f} "
+   476:         f"balance_std={std_balance:.6f} "
+   477:         f"balance_node_std={std_balance_node:.6f} "
+   478:         f"locality_std={std_locality:.6f} "
+   479:         f"runtime_std={std_runtime:.4f}",
+   480:         flush=True,
+   481:     )
    482: 
-   483: def main():
-   484:     parser = argparse.ArgumentParser()
-   485:     parser.add_argument("--config", type=str, required=True, choices=list(CONFIGS.keys()))
-   486:     parser.add_argument("--seed", type=int, default=42)
-   487:     parser.add_argument("--output-dir", type=str, default=".")
-   488:     parser.add_argument("--num-trials", type=int, default=10)
-   489:     parser.add_argument("--num-timing", type=int, default=20)
-   490:     args = parser.parse_args()
-   491: 
-   492:     os.makedirs(args.output_dir, exist_ok=True)
-   493:     evaluate(args.config, args.seed, args.num_trials, args.num_timing)
-   494: 
+   483:
+   484: def main():
+   485:     parser = argparse.ArgumentParser()
+   486:     parser.add_argument("--config", type=str, required=True, choices=list(CONFIGS.keys()))
+   487:     parser.add_argument("--seed", type=int, default=42)
+   488:     parser.add_argument("--output-dir", type=str, default=".")
+   489:     parser.add_argument("--num-trials", type=int, default=10)
+   490:     parser.add_argument("--num-timing", type=int, default=20)
+   491:     args = parser.parse_args()
+   492:
+   493:     os.makedirs(args.output_dir, exist_ok=True)
+   494:     evaluate(args.config, args.seed, args.num_trials, args.num_timing)
    495: 
-   496: if __name__ == "__main__":
-   497:     main()
+   496:
+   497: if __name__ == "__main__":
+   498:     main()
 ```
 
 ## Reference Baselines

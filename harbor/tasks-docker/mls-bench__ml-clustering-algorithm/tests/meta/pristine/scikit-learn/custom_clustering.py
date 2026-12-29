@@ -148,6 +148,10 @@ def main():
     model = CustomClustering(n_clusters=n_clusters_true, random_state=seed)
     model.fit(X)
     labels = np.asarray(model.predict(X))
+    if labels.shape != (X.shape[0],):
+        raise ValueError("predict must return one label per sample")
+    if labels.dtype.kind == "f" and (not np.isfinite(labels).all() or np.any(labels != np.floor(labels))):
+        raise ValueError("Cluster labels must be finite integers")
     print("TRAIN_METRICS stage=done", flush=True)
 
     payload = _b64.b64encode(np.ascontiguousarray(labels, dtype=np.int64).tobytes()).decode("ascii")

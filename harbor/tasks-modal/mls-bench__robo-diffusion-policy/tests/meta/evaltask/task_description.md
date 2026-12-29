@@ -29,7 +29,7 @@ Evaluated on three D4RL MuJoCo environments:
 2. **walker2d-medium-v2**
 3. **halfcheetah-medium-v2**
 
-Metrics: `normalized_score`, `episode_reward`, `training_time`. Final scores use a geometric mean over the three environment-specific normalized-score terms.
+The evaluator reports `normalized_score` and `episode_reward`. Only `normalized_score` is scored. Final scores use a geometric mean over the three environment-specific normalized-score terms.
 
 ## Baselines
 
@@ -46,7 +46,7 @@ Pure behavior cloning with a diffusion actor (no critic, single-action sampling 
 
 To keep the protocol fixed across all baselines / agents:
 
-- `gradient_steps = 1,000,000` for every method. CleanDiffuser's package configs (`configs/{dql,idql}/mujoco/mujoco.yaml`) and the DQL paper both use 2M, but at 1M the DQL default already reproduces CleanDiffuser's published numbers, so 1M is the better walltime / quality tradeoff for this benchmark. The model may shorten training inside its own edits but cannot lengthen it.
+- `gradient_steps = 1,000,000` for every method. CleanDiffuser's package configs (`configs/{dql,idql}/mujoco/mujoco.yaml`) and the DQL paper both use 2M, but at 1M the DQL default already reproduces CleanDiffuser's published numbers, so 1M is the better walltime / quality tradeoff for this benchmark. You may shorten training but must still save the final model under the checkpoint names that inference loads with `ckpt=1000000`.
 - `num_candidates = 50` at inference for every method that uses Q-reranking (DQL, IDQL). This matches CleanDiffuser's DQL reference repro and the "DQL+selection" variant; CleanDiffuser's IDQL package config defaults to 256 but is reduced to 50 here so all reranking baselines see the same compute. `diffusion_policy` ignores `num_candidates` (sample-1 inference, no critic).
 - `num_envs = 50`, `num_episodes = 3`, `use_ema = True` at inference.
 

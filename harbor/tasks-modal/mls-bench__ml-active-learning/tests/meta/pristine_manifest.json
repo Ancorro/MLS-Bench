@@ -31,7 +31,7 @@
   "badge/query_strategies/util.py": "d2572cf2bbe845d8f526990c8338de5cf29339b98ffedbddf2d02efbfc807c9c",
   "badge/resnet.py": "6cd0c03a95b37bdabffcffbb83cb825e2c14de4564094b98b03a049bb02bfe18",
   "badge/run.py": "cd53531675bb6685ad8b0eadca1cafc3c31000a0af17a9382dc90ad48b5c2a7e",
-  "badge/run_al.py": "54983ecc4d3717ecf36c0e1b7c75f9901536fa8a7728f4ffa071cf3c56ab644b",
+  "badge/run_al.py": "c361f01d49cccb0060e15a022d87b39d07669355cf45c60c6cfbd82e8ea16012",
   "badge/scripts/agg_results.py": "3afb892b445678667e069f4f6e39800681dee775e6015e68362ee724bddfdf8b",
   "badge/scripts/readme.md": "d30474e2d41647e3cb753b8b462b69957b084166e94babddf78608ca7492b3cc",
   "badge/vgg.py": "a3139deb26eb81eb21a14c3c9a835a37f239bfcfab4cfa05091e184ec1d5e96b"

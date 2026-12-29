@@ -46,7 +46,7 @@ class LinkPredictor(nn.Module):
     def encode(self, x, edge_index):
         # returns [N, hidden_channels]
         ...
-    def decode(self, z_src, z_dst):
+    def decode(self, edge_label_index, z, edge_index=None, num_nodes=None):
         # returns [num_edges] -- scores for given source/dest embeddings
         ...
     def forward(self, x, edge_index, edge_label_index):
@@ -57,7 +57,7 @@ class LinkPredictor(nn.Module):
 Input format:
 - `x`: node features `[N, in_channels]`. Feature dimension varies by dataset.
 - `edge_index`: training graph edges `[2, E_train]` in COO format
-  (undirected).
+  (undirected). The runner passes the full embedding table to decode, with the graph and node count as keyword arguments.
 - `edge_label_index`: candidate edges to score `[2, num_candidates]`.
 
 Available PyG modules (pre-installed): any of `GCNConv`, `SAGEConv`, `GATConv`,
@@ -604,7 +604,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

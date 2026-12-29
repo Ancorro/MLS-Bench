@@ -11,6 +11,8 @@ The default objective is plain next-token cross-entropy. Several modifications h
 - **Logit soft-capping** — `softcap * tanh(logits / softcap)` applied before the softmax, used in Gemma 2 (Gemma Team, "Gemma 2: Improving Open Language Models at a Practical Size", 2024, arXiv:2408.00118), with attention logits capped at 50.0 and final logits capped at 30.0.
 
 ## What you can modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 The `compute_loss` function in `nanoGPT/custom_pretrain.py`:
 - Loss formulation (default: standard cross-entropy).
 - Logit processing (e.g., soft-capping, temperature scaling).
@@ -31,11 +33,11 @@ The `compute_loss` function in `nanoGPT/custom_pretrain.py`:
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens.
-- **Training**: 13,535 iterations, micro-batch 64, gradient accumulation 8, 2-GPU DDP.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens.
+- **Training**: Steps 0 through 13,535 inclusive (13,536 optimizer steps). The default uses 4 H100 GPUs with 32 sequences per GPU per micro-batch (`GRAD_ACCUM=16`). The H200 profile uses 2 GPUs with 64 sequences each (`GRAD_ACCUM=8`). The loop divides `GRAD_ACCUM` by the GPU count, giving 4 micro-batches per GPU and 512 sequences per update in either profile.
 - Architecture, tokenizer, dataset, training loop, and evaluation pipeline are fixed.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on FineWeb (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

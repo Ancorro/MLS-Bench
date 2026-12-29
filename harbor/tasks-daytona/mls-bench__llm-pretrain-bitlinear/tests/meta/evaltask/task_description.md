@@ -15,6 +15,8 @@ Distinction from neighboring tasks:
 - **vs. mixed precision**: Mixed precision changes the float format (FP32 → BF16/FP8) but values remain continuous; BitLinear restricts weights to a small discrete set (1–2 bits typically).
 
 ## What you can modify
+You may also set the scalar training options `learning_rate`, `weight_decay`, `warmup_iters`, `min_lr`, and `grad_clip` in the editable `CONFIG_OVERRIDES` dictionary.
+
 The BitLinear module in `nanoGPT/custom_pretrain.py`:
 - `weight_quant(weight)` — quantizes float latent weights to discrete values; returns `(quantized_weight, scale)`.
 - `activation_quant(x)` — optional activation quantization; returns `(quantized_x, scale)`.
@@ -39,10 +41,10 @@ The default template is a naive binary quantizer: `sign(W)` with a per-tensor ab
 
 ## Fixed Pipeline
 - **Model**: GPT-2 Medium (24 layers, 16 heads, d=1024, ~355M params).
-- **Dataset**: FineWeb 10B (HuggingFace `HuggingFaceFW/fineweb` `sample-10BT`), GPT-2 tokenizer, ~7.1B training tokens (Chinchilla-optimal D=20N).
-- **Training**: 13,535 iterations, micro-batch 64, gradient accumulation 8, 2-GPU DDP.
+- **Dataset**: Nemotron-ClimbMix (`nvidia/Nemotron-ClimbMix`), GPT-2 tokenizer, ~7.1B training tokens (Chinchilla-optimal D=20N).
+- **Training**: Steps 0 through 13,535 inclusive (13,536 optimizer steps). The default uses 4 H100 GPUs with 32 sequences per GPU per micro-batch (`GRAD_ACCUM=16`). The H200 profile uses 2 GPUs with 64 sequences each (`GRAD_ACCUM=8`). The loop divides `GRAD_ACCUM` by the GPU count, giving 4 micro-batches per GPU and 512 sequences per update in either profile.
 
 ## Evaluation
-- **Validation loss** — cross-entropy on a held-out FineWeb shard (lower is better, primary).
+- **Validation loss** — cross-entropy on held-out ClimbMix tokens (lower is better, primary).
 - **Perplexity** — WikiText-2, LAMBADA (lower is better).
 - **Downstream accuracy** — ARC-Easy, HellaSwag, PIQA, WinoGrande (higher is better).

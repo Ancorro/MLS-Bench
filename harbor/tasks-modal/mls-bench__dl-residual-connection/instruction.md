@@ -187,7 +187,7 @@ stay unchanged.
    122:     for m in model.modules():
    123:         if isinstance(m, nn.Conv2d):
    124:             nn.init.kaiming_normal_(m.weight, mode='fan_out', nonlinearity='relu')
-   125:         elif isinstance(m, nn.BatchNorm2d):
+   125:         elif isinstance(m, nn.BatchNorm2d) and m.affine:
    126:             nn.init.constant_(m.weight, 1)
    127:             nn.init.constant_(m.bias, 0)
    128:         elif isinstance(m, nn.Linear):
@@ -345,7 +345,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

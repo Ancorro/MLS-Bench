@@ -32,7 +32,7 @@ class Model(nn.Module):
 ## Reference Implementations (read-only)
 Three reference models from `models/` are available as context. Each uses the Time-Series-Library defaults for anomaly detection:
 
-- **DLinear** — Zeng et al., "Are Transformers Effective for Time Series Forecasting?", AAAI 2023 (arXiv 2205.13504). Trend-seasonal decomposition with two linear heads. TS-Lib defaults: `e_layers=3`, `d_model=128`, `d_ff=128`, Adam `lr=1e-4`, `train_epochs=10`, `batch_size=128`. Source: https://github.com/cure-lab/LTSF-Linear.
+- **DLinear** — Zeng et al., "Are Transformers Effective for Time Series Forecasting?", AAAI 2023 (arXiv 2205.13504). Trend-seasonal decomposition with two linear heads. TS-Lib defaults: `e_layers=3`, `d_model=128`, `d_ff=128`, Adam `lr=1e-4`, `train_epochs=3` for PSM and SMAP or 10 for MSL, `batch_size=128`. Source: https://github.com/cure-lab/LTSF-Linear.
 - **TimesNet** — Wu et al., "TimesNet: Temporal 2D-Variation Modeling for General Time Series Analysis", ICLR 2023 (arXiv 2210.02186). FFT-based period discovery, reshape to 2D, Inception 2D conv. TS-Lib defaults: `e_layers=2`, `d_model=64`, `d_ff=64`, `top_k=3`, `num_kernels=6`. Source: https://github.com/thuml/Time-Series-Library.
 - **PatchTST** — Nie et al., "A Time Series is Worth 64 Words: Long-term Forecasting with Transformers", ICLR 2023 (arXiv 2211.14730). Channel-independent Transformer over patches of the input. TS-Lib defaults: `e_layers=3`, `n_heads=4`, `d_model=128`, `d_ff=256`, `patch_len=16`, `stride=8`. Source: https://github.com/yuqinie98/PatchTST.
 
@@ -2148,7 +2148,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Tips
 

@@ -121,8 +121,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
         os.unlink(tmp_path)
 
 if not baseline_params:
-    print("WARNING: no baselines could be evaluated, skipping budget check")
-    sys.exit(0)
+    sys.exit("Cannot establish the parameter budget: no baseline could be evaluated.")
 
 max_baseline = max(baseline_params.values())
 max_name = max(baseline_params, key=baseline_params.get)

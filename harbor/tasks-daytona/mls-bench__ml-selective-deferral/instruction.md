@@ -491,58 +491,59 @@ stay unchanged.
    407:     policy = SelectivePolicy(target_coverage=target_coverage, random_state=seed)
    408:     policy.fit(cal_probs, y[cal_idx], groups[cal_idx], X=X[cal_idx])
    409:     cal_accept = policy.predict_accept(cal_probs, groups[cal_idx], X=X[cal_idx])
-   410:     test_accept = policy.predict_accept(test_probs, groups[test_idx], X=X[test_idx])
-   411:     test_scores = policy.acceptance_score(test_probs, groups[test_idx], X=X[test_idx])
-   412: 
-   413:     train_acc = float(np.mean(model.predict(X[fit_idx]) == y[fit_idx]))
-   414:     cal_acc = float(np.mean(cal_pred == y[cal_idx]))
-   415:     train_summary = {
-   416:         "train_accuracy": train_acc,
-   417:         "cal_accuracy": cal_acc,
-   418:         "cal_coverage": float(cal_accept.mean()),
-   419:         "policy_threshold": float(getattr(policy, "threshold_", 0.0)),
-   420:     }
-   421:     _print_metrics("TRAIN_METRICS", train_summary)
-   422: 
-   423:     test_selected = _accept_at_coverage(test_accept, test_scores, target_coverage)
-   424:     test_metrics = _selective_metrics(y[test_idx], test_pred, test_selected, test_scores, groups[test_idx])
-   425:     test_metrics["target_coverage"] = float(target_coverage)
-   426:     test_metrics["actual_coverage"] = float(test_accept.mean())
-   427:     test_metrics["label_threshold"] = float(label_threshold) if np.isfinite(label_threshold) else -1.0
-   428:     test_metrics["group_threshold"] = float(group_threshold)
-   429:     _print_metrics("TEST_METRICS", test_metrics)
-   430: 
-   431:     if output_dir:
-   432:         Path(output_dir).mkdir(parents=True, exist_ok=True)
-   433:         summary_path = Path(output_dir) / f"{dataset}_summary.json"
-   434:         with summary_path.open("w", encoding="utf-8") as f:
-   435:             json.dump({"train": train_summary, "test": test_metrics}, f, indent=2, sort_keys=True)
-   436: 
-   437:     return test_metrics
-   438: 
+   410:     test_accept = np.asarray(policy.predict_accept(test_probs, groups[test_idx], X=X[test_idx]))
+   411:     if test_accept.size != len(test_idx):
+   412:         raise ValueError("predict_accept must return one decision per test example")
+   413:     test_scores = policy.acceptance_score(test_probs, groups[test_idx], X=X[test_idx])
+   414:
+   415:     train_acc = float(np.mean(model.predict(X[fit_idx]) == y[fit_idx]))
+   416:     cal_acc = float(np.mean(cal_pred == y[cal_idx]))
+   417:     train_summary = {
+   418:         "train_accuracy": train_acc,
+   419:         "cal_accuracy": cal_acc,
+   420:         "cal_coverage": float(np.mean(cal_accept)),
+   421:     }
+   422:     _print_metrics("TRAIN_METRICS", train_summary)
+   423:
+   424:     test_selected = _accept_at_coverage(test_accept, test_scores, target_coverage)
+   425:     test_metrics = _selective_metrics(y[test_idx], test_pred, test_selected, test_scores, groups[test_idx])
+   426:     test_metrics["target_coverage"] = float(target_coverage)
+   427:     test_metrics["actual_coverage"] = float(test_accept.mean())
+   428:     test_metrics["label_threshold"] = float(label_threshold) if np.isfinite(label_threshold) else -1.0
+   429:     test_metrics["group_threshold"] = float(group_threshold)
+   430:     _print_metrics("TEST_METRICS", test_metrics)
+   431:
+   432:     if output_dir:
+   433:         Path(output_dir).mkdir(parents=True, exist_ok=True)
+   434:         summary_path = Path(output_dir) / f"{dataset}_summary.json"
+   435:         with summary_path.open("w", encoding="utf-8") as f:
+   436:             json.dump({"train": train_summary, "test": test_metrics}, f, indent=2, sort_keys=True)
+   437:
+   438:     return test_metrics
    439: 
-   440: def main() -> None:
-   441:     parser = argparse.ArgumentParser(description="Selective prediction / deferral benchmark.")
-   442:     parser.add_argument(
-   443:         "--dataset",
-   444:         required=True,
-   445:         choices=sorted(BENCHMARKS),
-   446:         help="Benchmark dataset name.",
-   447:     )
-   448:     parser.add_argument("--seed", type=int, default=42)
-   449:     parser.add_argument("--target-coverage", type=float, default=TARGET_COVERAGE_DEFAULT)
-   450:     parser.add_argument("--output-dir", type=str, default=None)
-   451:     args = parser.parse_args()
-   452: 
-   453:     run_benchmark(args.dataset, args.seed, args.target_coverage, args.output_dir)
-   454: 
+   440:
+   441: def main() -> None:
+   442:     parser = argparse.ArgumentParser(description="Selective prediction / deferral benchmark.")
+   443:     parser.add_argument(
+   444:         "--dataset",
+   445:         required=True,
+   446:         choices=sorted(BENCHMARKS),
+   447:         help="Benchmark dataset name.",
+   448:     )
+   449:     parser.add_argument("--seed", type=int, default=42)
+   450:     parser.add_argument("--target-coverage", type=float, default=TARGET_COVERAGE_DEFAULT)
+   451:     parser.add_argument("--output-dir", type=str, default=None)
+   452:     args = parser.parse_args()
+   453:
+   454:     run_benchmark(args.dataset, args.seed, args.target_coverage, args.output_dir)
    455: 
-   456: def _main():
-   457:     main()
-   458: 
+   456:
+   457: def _main():
+   458:     main()
    459: 
-   460: if __name__ == "__main__":
-   461:     _main()
+   460:
+   461: if __name__ == "__main__":
+   462:     _main()
 ```
 
 ## Reference Baselines

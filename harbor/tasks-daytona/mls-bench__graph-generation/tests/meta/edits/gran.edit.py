@@ -200,6 +200,10 @@ class GraphGenerator(nn.Module):
             # when initialized from random adjacency at inference time).
             node_counts = (adj.sum(dim=-1) > 0).long().sum(dim=-1)
             node_counts = torch.clamp(node_counts, min=2)
+            # The evaluator slices the leading node_counts rows and columns.
+            order = (adj.sum(dim=-1) > 0).long().argsort(dim=1, descending=True, stable=True)
+            adj = adj.gather(1, order.unsqueeze(2).expand_as(adj))
+            adj = adj.gather(2, order.unsqueeze(1).expand_as(adj))
 
         return adj, node_counts
 

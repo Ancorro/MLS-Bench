@@ -328,7 +328,7 @@ class CustomPlanner(Planner):
 
     Available methods (inherited from Planner):
         self.unroll(obs_init, actions): Forward simulate actions through world model
-            obs_init: [1, C, 1, H, W] initial observation encoding
+            obs_init: [1, C, 1, H, W] normalized initial observation
             actions: [B, A, T] action sequences to evaluate
             Returns: [B, D, T+1, H, W] predicted state encodings
 
@@ -511,6 +511,8 @@ def run_planning_eval(jepa, xy_prober, loader, device, num_episodes=20):
                     obs_tensor, steps_left=steps_left, t0=t0
                 ).cpu().numpy()
 
+            if len(action) == 0:
+                raise ValueError("Planner must return at least one action")
             for a in action:
                 obs, reward, done, truncated, info = env.step(clip_action(env, a))
                 t0 = False

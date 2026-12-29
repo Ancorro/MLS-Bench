@@ -19,7 +19,7 @@ The `CustomSimNorm` class in `custom_simnorm.py`:
 - `forward(self, x)`: normalize the latent vector (must preserve shape)
 
 ## Evaluation
-- **Metric**: episode reward (higher is better)
+- **Metric**: final evaluation episode reward (higher is better). Walker-walk and cartpole-swingup receive full credit at or above the lowest baseline mean. Cheetah-run rewards further gains up to 1,000.
 - **Environments**: DMControl walker-walk, cheetah-run, and cartpole-swingup
 - **Model**: TD-MPC2 with 1M parameters, 250K training steps
 

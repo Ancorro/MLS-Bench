@@ -71,7 +71,9 @@ class Parser(OutputParser):
         # predictions. Falls through to the in-container TEST_METRICS path when no
         # VR_TRAJ line is present (logistic/mlp).
         traj = _VR_TRAJ_RE.search(raw_output)
-        if traj is not None:
+        if cmd_label == "conditioned":
+            if traj is None or traj.group(1, 3) != ("conditioned", "test_mse") or traj.group(4) != "0":
+                return ParseResult(feedback="Missing or invalid conditioned trajectory.", metrics={})
             host_feedback, host_metrics = self._parse_host_scored(
                 raw_output, cmd_label, traj)
             if host_feedback:
@@ -102,20 +104,23 @@ class Parser(OutputParser):
         # all elements divided by the number of test samples.
         vals = []
         for m in _VR_PRED_RE.finditer(output):
-            _epoch, shape_s, payload = m.groups()
+            epoch, shape_s, payload = m.groups()
+            # The conditioned driver emits one prediction per example each epoch.
+            if epoch != str(len(vals) + 1) or shape_s not in (str(n_test), f"{n_test}x1"):
+                return "Invalid conditioned prediction schedule or shape.", {}
             try:
                 preds = np.frombuffer(
-                    base64.b64decode(payload), dtype=np.float32
+                    base64.b64decode(payload, validate=True), dtype=np.float32
                 ).astype(np.float64)
-            except Exception:
-                continue
-            dims = [int(s) for s in shape_s.split("x")]
-            preds = preds.reshape(dims)
-            if preds.shape[0] != n_test:
-                continue
+            except ValueError:
+                return "Invalid conditioned predictions.", {}
+            if preds.size != n_test or not np.isfinite(preds).all():
+                return "Invalid conditioned predictions.", {}
             yt = y_test.reshape(preds.shape)
             vals.append(float(np.sum((preds - yt) ** 2) / n_test))
 
+        if len(vals) != 30:
+            return "Incomplete conditioned evaluation.", {}
         metrics: dict = {f"total_grad_comps_{cmd_label}": float(total_grad_comps)}
         feedback = ""
         if vals:

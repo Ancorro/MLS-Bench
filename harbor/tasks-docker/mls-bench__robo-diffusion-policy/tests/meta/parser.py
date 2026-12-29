@@ -1,4 +1,5 @@
 """Task-specific output parser."""
+import math
 import re
 import sys
 from pathlib import Path
@@ -18,15 +19,21 @@ class Parser(OutputParser):
             if "TRAIN_METRICS" in line:
                 feedback_parts.append(line.strip())
 
-        # Parse eval metrics
+        env_name = cmd_label.replace("train_", "")
+        score_key = f"{env_name}_normalized_score"
         for line in raw_output.splitlines():
-            if "EVAL_METRICS" in line:
-                feedback_parts.append(line.strip())
-                # Extract metrics from line
-                match = re.search(r"normalized_score=(-?[\d.]+(?:e[+-]?\d+)?)", line, re.IGNORECASE)
+            line = line.strip()
+            if line.startswith("EVAL_METRICS "):
+                feedback_parts.append(line)
+                metrics.pop(score_key, None)
+                match = re.search(r"\snormalized_score=(\S+)", line)
                 if match:
-                    env_name = cmd_label.replace("train_", "")
-                    metrics[f"{env_name}_normalized_score"] = float(match.group(1))
+                    try:
+                        score = float(match.group(1))
+                    except ValueError:
+                        continue
+                    if math.isfinite(score):
+                        metrics[score_key] = score
 
         feedback = "\n".join(feedback_parts[-10:]) if feedback_parts else raw_output
         return ParseResult(feedback=feedback, metrics=metrics)

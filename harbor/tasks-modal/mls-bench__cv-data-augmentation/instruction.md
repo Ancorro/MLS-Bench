@@ -325,7 +325,7 @@ stay unchanged.
    254:             - img_size: int (32 for CIFAR)
    255:             - mean: tuple of floats (per-channel mean)
    256:             - std: tuple of floats (per-channel std)
-   257:             - dataset: str ('cifar10' or 'cifar100')
+   257:             - dataset: str (e.g. 'cifar10' or 'cifar100')
    258: 
    259:     Returns:
    260:         transforms.Compose -- complete training transform pipeline.

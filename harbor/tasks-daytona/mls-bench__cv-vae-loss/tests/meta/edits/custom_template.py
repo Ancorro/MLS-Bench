@@ -35,7 +35,7 @@ class VAELoss(nn.Module):
     TODO: Design your loss function for training a KL-regularized VAE.
 
     The loss function receives:
-        recon:     Reconstructed images [B, 3, 32, 32] in [-1, 1]
+        recon:     Raw decoder outputs [B, 3, 32, 32], not clamped
         target:    Original images [B, 3, 32, 32] in [-1, 1]
         posterior: DiagonalGaussianDistribution from the encoder
                    - posterior.kl()       -> KL divergence [B, ...]

@@ -592,6 +592,9 @@ def main():
     defense.fit(features, labels, args.poison_fraction)
     scores = np.asarray(defense.score_samples(features, logits), dtype=np.float64)
 
+    if scores.shape != (len(poisoned_train),) or np.isnan(scores).any():
+        raise ValueError("Expected one non-NaN suspicion score per training example")
+
     # ---- Step 5: Remove highest-scoring samples ----
     # Tran et al. (2018, Sec. 4.1) recommend removing 1.5 * epsilon * n points
     # (an over-estimate of the poison count) so that the filter has margin for

@@ -42,10 +42,10 @@ respect the fixed function-evaluation budget.
 
 ## Implementation Contract
 
-Implement the update rule for both Stable Diffusion v1.5 and SDXL by editing
+Implement the update rule for Stable Diffusion v1.5, v2.0 base and SDXL by editing
 the marked editable regions of two files:
 
-1. **`latent_diffusion.py`** — `BaseDDIMCFGpp` class for SD v1.5
+1. **`latent_diffusion.py`** — `BaseDDIMCFGpp` class shared by SD v1.5 and v2.0 base
    (`sample()` method). Available helpers:
    `self.get_text_embed()`, `self.initialize_latent()`,
    `self.predict_noise()`, `self.alpha(t)`.

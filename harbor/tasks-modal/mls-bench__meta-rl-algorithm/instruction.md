@@ -70,7 +70,7 @@ The template provides these fixed utilities:
 - `build_qf(obs_dim, action_dim, latent_dim, net_size)` — Q-function.
 - `build_vf(obs_dim, latent_dim, net_size)` — V-function.
 - `create_replay_buffers(env, tasks)` — replay buffer pair.
-- `sample_context_from_buffer(enc_replay_buffer, indices, batch_size,
+- `sample_context_from_buffer(enc_replay_buffer, indices, embedding_batch_size,
   ...)` — sample context.
 - `sample_sac_batch(replay_buffer, indices, batch_size)` — sample an RL
   batch.
@@ -633,7 +633,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

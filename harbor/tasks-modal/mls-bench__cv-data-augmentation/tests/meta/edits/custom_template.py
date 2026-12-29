@@ -254,7 +254,7 @@ def build_train_transform(config):
             - img_size: int (32 for CIFAR)
             - mean: tuple of floats (per-channel mean)
             - std: tuple of floats (per-channel std)
-            - dataset: str ('cifar10' or 'cifar100')
+            - dataset: str (e.g. 'cifar10' or 'cifar100')
 
     Returns:
         transforms.Compose -- complete training transform pipeline.

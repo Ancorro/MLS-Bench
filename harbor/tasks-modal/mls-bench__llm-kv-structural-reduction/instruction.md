@@ -58,8 +58,9 @@ One editable region in `custom_pretrain.py`:
 - `cross_layer_share(...)` remains available as an auxiliary structural
   hook inside the same block.
 - The evaluator enforces the top-level boundary of this region with an AST
-  validator: only the allowed helper functions plus `CausalSelfAttention`
-  may appear in the editable span. That keeps edits inside the attention
+  validator. The four definitions listed above are required. Optional
+  top-level helpers are expand_kv_to_q_heads, MLARMSNorm, rotate_half,
+  build_rotary_cache and apply_rotary_pos_emb_interleave. That keeps edits inside the attention
   block, even though the internal contents of `CausalSelfAttention` remain
   flexible.
 - The evaluator measures the KV footprint from the tensors passed to
@@ -628,7 +629,7 @@ stay unchanged.
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check compares your model with the largest reference parameter count on a 12-layer, 12-head model of width 768. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

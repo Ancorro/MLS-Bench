@@ -1,8 +1,9 @@
 #!/bin/bash
+set -e
 # Train BC-GMM using robomimic's native training pipeline.
 # Selects dataset + obs keys + rollout horizon based on ENV label.
 
-case "${ENV}" in
+case "${ENV:-tool_hang_ph}" in
   tool_hang_ph)
     DATASET="${DATASET_ROOT}/tool_hang/ph/low_dim_v15.hdf5"
     OBS_KEYS='["robot0_eef_pos","robot0_eef_quat","robot0_gripper_qpos","object"]'
@@ -19,9 +20,8 @@ case "${ENV}" in
     HORIZON=400
     ;;
   *)
-    DATASET="${DATASET_ROOT}/tool_hang/ph/low_dim_v15.hdf5"
-    OBS_KEYS='["robot0_eef_pos","robot0_eef_quat","robot0_gripper_qpos","object"]'
-    HORIZON=700
+    echo "Unknown task label: ${ENV}" >&2
+    exit 1
     ;;
 esac
 

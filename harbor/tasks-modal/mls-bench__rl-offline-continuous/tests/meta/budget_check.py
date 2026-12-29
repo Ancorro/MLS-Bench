@@ -64,10 +64,18 @@ def count_params(module_path):
         device="cpu",
     )
     total = 0
+    seen = set()
     for attr_name in dir(algo):
         attr = getattr(algo, attr_name, None)
         if isinstance(attr, torch.nn.Module):
-            total += sum(p.numel() for p in attr.parameters())
+            for p in attr.parameters():
+                if p.data_ptr() not in seen:
+                    seen.add(p.data_ptr())
+                    total += p.numel()
+        elif isinstance(attr, torch.Tensor) and attr.requires_grad:
+            if attr.data_ptr() not in seen:
+                seen.add(attr.data_ptr())
+                total += attr.numel()
     return total
 
 
@@ -113,8 +121,7 @@ for bl_name, bl_cfg in config.get("baselines", {}).items():
         os.unlink(tmp_path)
 
 if not baseline_params:
-    print("WARNING: no baselines could be evaluated, skipping budget check")
-    sys.exit(0)
+    sys.exit("Cannot establish the parameter budget: no baseline could be evaluated.")
 
 max_baseline = max(baseline_params.values())
 max_name = max(baseline_params, key=baseline_params.get)

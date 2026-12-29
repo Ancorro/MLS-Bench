@@ -19,31 +19,31 @@ digest = "sha256:c0493223ebbce975275b127f711526c599ed633ba8a046f85bb9cf739825bfd
 
 [[tasks]]
 name = "mls-bench/ai4bio-mutation-effect-prediction"
-digest = "sha256:7f774be5e57c2f2027ad1a07ac08c38f74cf91db165c9087120c674bdd3bef94"
+digest = "sha256:a61ccf41cbf13b6951582dfcd5cb2b8e5a602d0c1892b259f19f323379820452"
 
 [[tasks]]
 name = "mls-bench/ai4bio-protein-inverse-folding"
-digest = "sha256:b2fc9135ce19e6e9009cc9aa9657418b375b207c92d5854796b15389857b5646"
+digest = "sha256:b7018ff8216afa5bd2e0cca70218bf42373a51e3bc718a3adb07664a254249fa"
 
 [[tasks]]
 name = "mls-bench/ai4bio-protein-structure-repr"
-digest = "sha256:33a04e57335027ee1cb7d3ed1494e7964f0a1483f0a4eecbe4484f104fc4f597"
+digest = "sha256:451fdf9c9e0397114fb8228b79b9275c2c87a64ddff0d5a0bfd25371670e2ed0"
 
 [[tasks]]
 name = "mls-bench/ai4sci-climate-emulation"
-digest = "sha256:b233818b78fa3fb01bb855bb85b93cd69e8746e8b16d665f58ef2090c4b2e0ac"
+digest = "sha256:869ccd6d9cf927a33f79382f74c78a585da769fa8e8ff21719c79ee4affce4ac"
 
 [[tasks]]
 name = "mls-bench/ai4sci-inverse-diffusion-algo"
-digest = "sha256:c7f01b6069dbd55292df9a2ec3ee129c7b816227555fdb66e01cb2e9ea0a6a71"
+digest = "sha256:8fd3ef5f094288fabc4966034af79236159e7f7be017ab3891798378172171f0"
 
 [[tasks]]
 name = "mls-bench/ai4sci-mol-property-prediction"
-digest = "sha256:7c0dbf687aa1818289d14e7e18a5330f27ab6aaf49b33c735ae0bcc3fa1d8d9c"
+digest = "sha256:e3159a394a788a22b2f948704017cce51468866c47077261a4e6a6c996f5cc52"
 
 [[tasks]]
 name = "mls-bench/ai4sci-pla-binding-affinity"
-digest = "sha256:0d93f95348123066bf8f7e70fb64dc306f064d0badd880d8c5c16aff53cbf4be"
+digest = "sha256:3838ea9507ecf21689bb96bc0e36e51b2c1f869f4e5517acba1bc4b6d4300ed6"
 
 [[tasks]]
 name = "mls-bench/ai4sci-vs-contrastive-scoring"
@@ -51,7 +51,7 @@ digest = "sha256:463d99b840cd0e8afd51754e59948dac6d757088f0d2129b14fa1d28549e0ba
 
 [[tasks]]
 name = "mls-bench/ai4sci-weather-forecast-aggregation"
-digest = "sha256:7c3c22b6194228820eabed7b44ed8d4f65c9e0df69b97ee0a1900f5f3a1673c3"
+digest = "sha256:fec066fededc8aa6fb9884256caa47c51ecdc02b5bcc7d5cd0e32a963086142b"
 
 [[tasks]]
 name = "mls-bench/causal-discovery-discrete"
@@ -59,43 +59,43 @@ digest = "sha256:c06083d9c2e4a4fa494a7d68cff381606a162403619736b144ca8b414c42b78
 
 [[tasks]]
 name = "mls-bench/causal-observational-linear-gaussian"
-digest = "sha256:adf3dfcc105310c8b0dc551ffa626f7c29ef00430a277dcc02cbb8e677cacdbc"
+digest = "sha256:fcabf486063f0ab319db61d92aa1e53a6540f9cba69745cbe05aa339d11e01fd"
 
 [[tasks]]
 name = "mls-bench/causal-observational-linear-non-gaussian"
-digest = "sha256:fd7abc2f3983c7a2a932d6116a53ee8eafa8a49db1e342fe760027b956bb1bda"
+digest = "sha256:d896c7f1a4125678dd9b565b3c43e49c629458953b0cc6e65f99fe917406eb42"
 
 [[tasks]]
 name = "mls-bench/causal-observational-nonlinear"
-digest = "sha256:63f20161cb628e9ac1079c0ec06541852933c71a921ff3145b6ec1fe0f8cbf5f"
+digest = "sha256:d8e9b57ff3cebe035eee216cf420d9ed7a1e33f68d7083ef57a03b5eb4bd64e0"
 
 [[tasks]]
 name = "mls-bench/causal-treatment-effect"
-digest = "sha256:9613fb004fa46ad46b67e87505df33b56b8a178283e02534224e236b0c7962d7"
+digest = "sha256:2a300b9d9e54ad3b227a1ede35e072c0a1cbcc0cd190f00a3c5df2afa44afe45"
 
 [[tasks]]
 name = "mls-bench/cv-3dgs-densification"
-digest = "sha256:3910e98eae19d1f58511eeaaa320b0928c4fa7d28e79d71dcf7a4f19a49e7277"
+digest = "sha256:ea95c989730ffaeeb3864debbdab4dc4c5de9c48cc70abfa7c8c02e3d79aa849"
 
 [[tasks]]
 name = "mls-bench/cv-3dgs-regularizer"
-digest = "sha256:5ea590cc1ab0c3e85ea009a3e42bd1e11d7e75fe5436456d660e5a1bb3c28ac7"
+digest = "sha256:8cc2d8f5f1826e2060017733810c4f62cefead79b069c85c68036acb52e4fa60"
 
 [[tasks]]
 name = "mls-bench/cv-classification-loss"
-digest = "sha256:92a043dcc3f1404f01b41e76033c79f7cfdd37c7c954701156aa6f68868e1143"
+digest = "sha256:0477f5bd88fc742e5dcd4be8d89ee8ce4b1519ea3a355686ae213021fa2dc1fb"
 
 [[tasks]]
 name = "mls-bench/cv-data-augmentation"
-digest = "sha256:1a4c1163cf2b9b2f64f300b34500526fcc61bf7bdb7d35ac98fbe6dde82091a8"
+digest = "sha256:f68a10cb11a651261e586644fc0295a2b647378199b6941e2e590dd6dfc01df7"
 
 [[tasks]]
 name = "mls-bench/cv-dbm-sampler"
-digest = "sha256:455fb02edc502ae81ef3072e6f78174c14afe3fa56ee80c1ae3080b13aa454cb"
+digest = "sha256:347c97b4ff1bc376fe662a348ebdf24bbd991251b03529b7d1162741974370e6"
 
 [[tasks]]
 name = "mls-bench/cv-dbm-scheduler"
-digest = "sha256:45c6335f0ac896445afd66dabd7ddd4fd819e458795d4a66ea4861bb83247de2"
+digest = "sha256:e8ba9f1796640acd71329b12aa9296e5dbdbfc002d33f2dd93f1d996ce6ce29f"
 
 [[tasks]]
 name = "mls-bench/cv-diffusion-architecture"
@@ -103,31 +103,31 @@ digest = "sha256:0cfb1b0f5d28d2299725808516216a0b0ada93c5ff09dc2ec278ab1ed4a1fb3
 
 [[tasks]]
 name = "mls-bench/cv-diffusion-cfg"
-digest = "sha256:6d7618b1a4701ad5500bd5ff767e6ca2b021e2f25b6446f64dc29c56dffc8ec6"
+digest = "sha256:ceb523b856df416ddb51c5723f6ea64c59af6c6ebafe7a9ef6da3febd2545759"
 
 [[tasks]]
 name = "mls-bench/cv-diffusion-conditioning"
-digest = "sha256:05bf28935a71c93a74f496bcac40a72db9baf970bc743ce8cca86d88f1dc1eee"
+digest = "sha256:70d1f01341c0ea740b6e7098181a2d0aee74e0f14a51d023549d32fca84ff275"
 
 [[tasks]]
 name = "mls-bench/cv-diffusion-efficiency"
-digest = "sha256:ed256bafa31a1a61846666c2101710370cf0c86da77be66913b2eee43d2fc929"
+digest = "sha256:8a1b65a7fe5fe44babe6358cc53679511042f4180486b5c38ad444eb542df316"
 
 [[tasks]]
 name = "mls-bench/cv-diffusion-prediction"
-digest = "sha256:28e22060330a964b60fee48f3d282da13362a75a60e6d41293b73a675170fe20"
+digest = "sha256:fad9647be1ce996111b52a5571bb446aab47a779e6482da73411cdf418be084b"
 
 [[tasks]]
 name = "mls-bench/cv-meanflow-perceptual-loss"
-digest = "sha256:5f921c7c9135904a8f5ae0f07a6d54a252e41ece803652078b276ec07c82e454"
+digest = "sha256:2cf17b7b2f496bfa5e98fb8eb4b7ea057cb393d23d002ec9cda2d6ade5b4716d"
 
 [[tasks]]
 name = "mls-bench/cv-multitask-loss"
-digest = "sha256:791bc941fa193c245135fe8cd5d6090458c136531b4cc3af0971815a88306239"
+digest = "sha256:02c7e8976f5ea32fd7a9ee8c258857d3550f644b478fb1de66a6100fc10481e2"
 
 [[tasks]]
 name = "mls-bench/cv-pooling-aggregation"
-digest = "sha256:e086b3c234b3e3928814c74fe5ea78fc9a8b35a40bf571658a097116672c434c"
+digest = "sha256:e81ef6a8f0c5c29454286b8063d73000371d436069dc957de6d79bb6848569af"
 
 [[tasks]]
 name = "mls-bench/cv-sample-weighting"
@@ -135,11 +135,11 @@ digest = "sha256:d0dd538e3a0aebff8e73d6879d31cd0459745e7b09033142b49aa57524907b1
 
 [[tasks]]
 name = "mls-bench/cv-vae-loss"
-digest = "sha256:4cba063c342438e45f39c2ac44e5d1dc06f5a4824e202ba42a2d59d8d393ec20"
+digest = "sha256:9b876231df36e39088e513d959bfd78f67a6d84448fed82dc8cb56a5e1aacbcc"
 
 [[tasks]]
 name = "mls-bench/dl-activation-function"
-digest = "sha256:4896aed731a63e250f31b90d5ec5fdb211d5641c20a1ea161047140d57dcc5fd"
+digest = "sha256:eeba31113a23dc8f4b12c3a413a25c9b6c2be39e085c033f845d038e823f0f10"
 
 [[tasks]]
 name = "mls-bench/dl-lr-schedule"
@@ -147,15 +147,15 @@ digest = "sha256:d6e820d8a03c894189b018a4abf5b8da5a7707e358c4dff62108607b36f1e05
 
 [[tasks]]
 name = "mls-bench/dl-normalization"
-digest = "sha256:80964dba19c7de77ad5f3f13a83017f9b7cd303f1309d3b704eee4822ddb27d0"
+digest = "sha256:661ff1f629bd8f083d7de2bc40eee9743dc9dcafd46c6d1c6acbe042030e741d"
 
 [[tasks]]
 name = "mls-bench/dl-regularization"
-digest = "sha256:35fcdad2708c1b1311eff8cada51852d3a3dc1acd5800a98a07152068352c45f"
+digest = "sha256:98f49fa90645c135b6f92d0699b4b6400ac7585222613fe858e5bc8afdd38864"
 
 [[tasks]]
 name = "mls-bench/dl-residual-connection"
-digest = "sha256:bf7556e5f996eca92133285c4dcfa535f09b603924c221efc0fb7f1d1e415d4f"
+digest = "sha256:886b36f0424ee0b8a9c5f15acdaee7b457e3f1f804e93ec40d59c0393d30776e"
 
 [[tasks]]
 name = "mls-bench/dl-weight-initialization"
@@ -163,31 +163,31 @@ digest = "sha256:226ffbe7d337885bbe2f96416f7fed91a410ac73dd66fb11237fa3ab044b626
 
 [[tasks]]
 name = "mls-bench/dlm-dkv-policy"
-digest = "sha256:4fe0154bd5ff9deedf1da11b64ffa43cf18eccd89f68780ee4f3806358e35fd8"
+digest = "sha256:8f3098b79ec49ffa3ac7ac1da117e92773ec25dbba00862373ee0bc66c236f49"
 
 [[tasks]]
 name = "mls-bench/graph-generation"
-digest = "sha256:62f3bee44616c17f050039759fdf4366a816b87fa922441859dc9867db5dc966"
+digest = "sha256:86b293663598476d209436caeadaa0249fc8d397a854bd4a5d8652e96d0c8024"
 
 [[tasks]]
 name = "mls-bench/graph-graph-classification"
-digest = "sha256:f5586b51f5683daa3ddb804bc0ac76ba5fb4847355856c9bbf162caadb9d2bb2"
+digest = "sha256:00c699c8dccacc08e03927e831e4a113029efec8bc0fbe5683776045c884b665"
 
 [[tasks]]
 name = "mls-bench/graph-link-prediction"
-digest = "sha256:0fb8a52dbd384961d45401c428230d9a41793e8e9f1184eed3c083f47c67459d"
+digest = "sha256:351c8b71179d1a5b91508c217dadc5b7095d06f14f061acf2aacdc99535a9b7c"
 
 [[tasks]]
 name = "mls-bench/graph-node-classification"
-digest = "sha256:bc0dae2fa48a4a09a10312e28fae215251791c55fa587a2ee347f03f8e6d94da"
+digest = "sha256:ff9bff20c071526accdf9e7dd652e33c72b04620b59fdd41074951bda7f46738"
 
 [[tasks]]
 name = "mls-bench/graph-signal-propagation"
-digest = "sha256:29b2e4d2e316855b8fb949e0dde46ce4420b439f438cfc4d3d39794735586153"
+digest = "sha256:675e8111abb1e05d300cf8a6a51bfaf9c6bd59b6e95bc2cf110dfedbf691c727"
 
 [[tasks]]
 name = "mls-bench/jepa-planning"
-digest = "sha256:f7a88b9a47e2058d53b1192874dad3aec3d929a344952e6aa4521530e5266335"
+digest = "sha256:710294cb8abbefa8e9086496700d0b0dc461491ff87370a19c400ee96cc14956"
 
 [[tasks]]
 name = "mls-bench/jepa-prediction-loss"
@@ -195,159 +195,159 @@ digest = "sha256:6905e0e8d544e3920e4afc9d1d7493af619351f54e8de42796234e409f484c7
 
 [[tasks]]
 name = "mls-bench/jepa-regularizer"
-digest = "sha256:fb7e4edd93fba57648f76ef8378970e784a234797e141b38ad8b255b61d5b224"
+digest = "sha256:88d49575ade7f26755d9a1de2c035e25817b1bb49edcd8c05d4a8c346e98f976"
 
 [[tasks]]
 name = "mls-bench/llm-dllm-demask-strategy"
-digest = "sha256:2af560a3b672d2413dbe1693a74aacb2a8819c6550898cbe6f790f45750586db"
+digest = "sha256:0fbb0d97a4bab45e57e8ea3e266daaba76569807af759ad85c90c702eb9478be"
 
 [[tasks]]
 name = "mls-bench/llm-kv-adaptive-quantization"
-digest = "sha256:f3c560eb5856819ecb39e03156126075938abc2716bd2cde2ba4366adc51ccf4"
+digest = "sha256:5e64caf8ca6d34023c81bc12d4bec49dd08ff40163eb35a70c6ee9acd35aa51f"
 
 [[tasks]]
 name = "mls-bench/llm-kv-selection-budgeting"
-digest = "sha256:6426bcdf8974d7cccce5f3c86f13a0aa2f2d87a4b58c99c1fef849ff5b8b93bb"
+digest = "sha256:ff93e137c1398d91dbd6756d0d5c6c8bb943730a569659e4e0359509e79fcdbf"
 
 [[tasks]]
 name = "mls-bench/llm-kv-structural-reduction"
-digest = "sha256:3eb80babad71c61d022e51ce10f4ecae5543dc54e3a6a7b9a15073f2ab59388e"
+digest = "sha256:310910e6c50f1f768a925fb0a1dfc720039aeaa74c2b955384b554f738d747eb"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-attention"
-digest = "sha256:0aad6666b0be12b403eda45d4e2a95e574cb50675d38d41452908b2d86ab41eb"
+digest = "sha256:9e53c1d048beb98d3838dc2146a9598f7344c93f1d4376899b8b84635b6f852f"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-bitlinear"
-digest = "sha256:c8ad9be0c0d46dc9f399bca47af43902727c2c05b148b3a482d072da0cb3e18b"
+digest = "sha256:ad9fd297f42c5782f4656ec07fefadebe45d2ddca7dca87a59573abceea50511"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-embedding"
-digest = "sha256:4cf363602b5d887aa3eb21bbd2b36c58bc84ad9595f2937c5a2802e38d64727d"
+digest = "sha256:48a2e7fa38b1b33eb29a34060ef81d031089138f8dcf858a06e9628392f795e8"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-kernel"
-digest = "sha256:f0bc38a7e4b4bb069af86baf8c639bd1af7e329584355b4ddc39db8788a7707a"
+digest = "sha256:28cd99f7a364736f469b65b0222c35653523984e56e099447ce53a96d9019221"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-linear-attention"
-digest = "sha256:1230bc18e2c5a6052695909ae7ee6db9314baf3acabe0d102b135aa7583fba60"
+digest = "sha256:91cffb49c97162dc1584f519c2ea81a4eba2187cb1da9ce8794986ac2fdc0b93"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-loss"
-digest = "sha256:b628b058d10ae26d4a8b698563b6f16db3c4232174e46719e027bacbc6168e50"
+digest = "sha256:4b84bc7d92f8d8aad8fb90be20092dfde734b91cb6da8c28a517cad3cd913bb2"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-lr-schedule"
-digest = "sha256:20bf6ed96b4ae8b7892a01450d9c359c0cd4d86c5926351c2d86ea211834d52f"
+digest = "sha256:a1ec05c6b552a817dbb3a51996e0030aee9e0be61a90d0677d44bbcabba9293d"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-mlp"
-digest = "sha256:e8ac259483496345510486808705e06284487c5f77b94936f210bb694b5a1e48"
+digest = "sha256:3e9be7f4fb52881acd465b5fefe68f89d300a6428d4f004731cd83b9d53970f9"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-normalization"
-digest = "sha256:724e2380f53494ab1265f7b3eb561bde4a6718ef7f9f7a2902ab3dd0077af233"
+digest = "sha256:e8d6bd1c9dab8c967fc43febeca52ffe690ac2a5a7d030d332019e80e48ca6fc"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-optimizer"
-digest = "sha256:68519bb29bb48041726195037bc49dde1a3074c6fd25f847a30e321c837762f4"
+digest = "sha256:627c8a053e465f092c2b839ef6b18ab00eb8b39fb03bc35343349bc2a1b4fd3b"
 
 [[tasks]]
 name = "mls-bench/llm-pretrain-residual"
-digest = "sha256:b160109e530052bc78a896d7ee917abe227a340eb3b72cce1de4c9cf06bf3f54"
+digest = "sha256:e40bfe4089a501c7ee9ba141d827d8b9ad03261322b9981fe11b91ee6f01aab4"
 
 [[tasks]]
 name = "mls-bench/llm-ptq-algorithm"
-digest = "sha256:7fa53b5a5fae0ac5d517ff05aad2118b13e6025048d933dd7c74aebd68ed0808"
+digest = "sha256:879ebe7fd64da7d6c1194346a9afee3bea269d8277f2158d93f1f9848afaf256"
 
 [[tasks]]
 name = "mls-bench/llm-qat-algorithm"
-digest = "sha256:1f45a1386074ed17cd24ed2b1637b7a5f63b420dbaf4d35bebdf0286ab816e63"
+digest = "sha256:c2f576f50685d7e7dc20cab3542097cd49c8d39bfe44b94bace0ad1b112ba148"
 
 [[tasks]]
 name = "mls-bench/llm-rl-advantage"
-digest = "sha256:095161eff60fe1a7f7bf705c668368cc37d1a4eb8c3eb19fd7a38815db03223d"
+digest = "sha256:200d245b1bf2b61258b9554b7f081464d3e1492001a74cd27aaf32b3ba7abc60"
 
 [[tasks]]
 name = "mls-bench/llm-rl-importance-sampling"
-digest = "sha256:1763e303cdfac578c701f1e3a6d03d5e88ae97bbef0ec2161d22425ae4c4e11e"
+digest = "sha256:8238c2f747e8931f73e25cae650e186fb091a41cec83856371ebe2fe90040864"
 
 [[tasks]]
 name = "mls-bench/llm-rl-kl-estimator"
-digest = "sha256:6d3bc1d5e8106a4ccb4fdbb0e1acc9dc39a84e6d86b86a50fab6f48ad006f2ff"
+digest = "sha256:169089d3ddd1bee396cb113f4b78eb29f54c15c964cfc7a6536576099cd1f38d"
 
 [[tasks]]
 name = "mls-bench/llm-rl-reward-normalization"
-digest = "sha256:293b297431e55475cd93b80308022feaad4ac1c25e3937ed7ecb352ec28347f8"
+digest = "sha256:ad9e3b813083a09f337f845c446b0cfd7d5d87ecef16c9c1ca8c163d8f9c76fb"
 
 [[tasks]]
 name = "mls-bench/llm-scaling-law-discovery"
-digest = "sha256:d93fcbd739f639ffe1d33da3eb34167ca3ac79b545f400514f5b6f5ad5e1f863"
+digest = "sha256:686f1a4b382cf6424aeaba75b3e4beffe093822849942e0cb986f0e84431197a"
 
 [[tasks]]
 name = "mls-bench/marl-centralized-critic"
-digest = "sha256:369539df90fd6ea1a0cdc7ae0c20bd1328ed4143d33c46d410a290ee16eb3326"
+digest = "sha256:414d46e0c0858399dcf56c4cbc5a2802f0abd56616f0a0c688fd38768e730e26"
 
 [[tasks]]
 name = "mls-bench/mas-topology"
-digest = "sha256:8b99d7ce2b8ae9ac4cbaefee974b454da37e482f07ec1513c81eb82911d29b09"
+digest = "sha256:97b81cc3db20c1f6f50077f37f22123745c6ae4e0ec16f42299c9cd093c228d2"
 
 [[tasks]]
 name = "mls-bench/meta-fewshot-classification"
-digest = "sha256:0ffaa61a273513deb961fd4dfd58e79f93cd7d04c62c820df7beda7f2d292bc4"
+digest = "sha256:814ae067ade86798c4a5de06eb767bcabff4a2d947394222c7d5b35a23c5729a"
 
 [[tasks]]
 name = "mls-bench/meta-inner-loop-optimizer"
-digest = "sha256:6c3a64e6f74322ee74568b5118305e24e7e3199a7cd92042315efb7e32846273"
+digest = "sha256:d47ae00d3293aa594b9115eb80b3f3c52e3e9a3b9e7cf634218c189bf609bf74"
 
 [[tasks]]
 name = "mls-bench/meta-rl"
-digest = "sha256:868ce7fb5a2299a7b4bde39246da08f4f878cab670b9238188df7df661e4ae44"
+digest = "sha256:baf1cff61ad35ba199d0bf14c1edfb72d346ead3bbd10fbf1a5d74d94dc08a3c"
 
 [[tasks]]
 name = "mls-bench/meta-rl-algorithm"
-digest = "sha256:2323ead4eda82c151fb85c426f3069c1abbab5b50170129c667f680931bd5a77"
+digest = "sha256:6a5465e9a1e784675ffb42c2c6e3b938a48c5c51284bca6ce2bfeca4d0ede700"
 
 [[tasks]]
 name = "mls-bench/ml-active-learning"
-digest = "sha256:851bb68afb2bad0b14aec85bd6375e14136720da4729f1aa75135c79b104d853"
+digest = "sha256:187183e13574db6dabbc23fee00e2089d0c9f541de60425dc6f5787d85ee7470"
 
 [[tasks]]
 name = "mls-bench/ml-anomaly-detection"
-digest = "sha256:ae68f3658ccd0898d550c16f7ff2470a4e44667c42d631b36758a35c014ea33a"
+digest = "sha256:4b912a72848c2cabdb9cba231cd51477b09707601e01fd77c9ceb5641a11204e"
 
 [[tasks]]
 name = "mls-bench/ml-calibration"
-digest = "sha256:1d0dfe3f5f1185c6b22ced9bf92b6afe8d2f5d0f3d8c7fe30bf551d5a330dce7"
+digest = "sha256:c87bf9d078f0d37d2fcb91d3b1d32505fe79b86c8006b054f0dea430b2777fbe"
 
 [[tasks]]
 name = "mls-bench/ml-clustering-algorithm"
-digest = "sha256:fb6572160dc796f7754055b94abaa668992690033c302e8323519b655be720d3"
+digest = "sha256:51310e74986cf981636f4d214c6b1a94d469eb38b151e5031de2c92b8e597973"
 
 [[tasks]]
 name = "mls-bench/ml-continual-regularization"
-digest = "sha256:48139a774cd9b5ae04494300d33b5547e1c15fd5da3f02d7a7afb7adbaa4471d"
+digest = "sha256:0cfe5dea63baf99310527c534476021389da90fcab4865b5422440fdda491717"
 
 [[tasks]]
 name = "mls-bench/ml-dimensionality-reduction"
-digest = "sha256:a99c99af0131e079b717c98268bba06f875ee3c3c88b2ae8d2194b27d0b879ee"
+digest = "sha256:a8367bbac8927cd1c002960785d918395bec2fda4a7c4ffdb2a22b5f8ef60d50"
 
 [[tasks]]
 name = "mls-bench/ml-ensemble-boosting"
-digest = "sha256:54a0585ad7d7523e792f9ee14d18a94486f6b108a43e3956c20f63489bab3e31"
+digest = "sha256:2aca15dda471292c8ec46ff070e3805d8a6ff0b5b162151d9849eaa49499feb1"
 
 [[tasks]]
 name = "mls-bench/ml-federated-aggregation"
-digest = "sha256:4e3cafe91d99bf67f3c485e6b0c01d0e9c2be12dea58589b1bfe107011b1c2a8"
+digest = "sha256:05bfeec28ba61a7bf992c9098c7cc27b581bea0604d0cd3a01061403d844e0e3"
 
 [[tasks]]
 name = "mls-bench/ml-missing-data-imputation"
-digest = "sha256:4956a2ee31bd1ec50cc943050b9f0fa8f8365968201a25601781f71156d84a34"
+digest = "sha256:443ca0e0dc6ee9509560e92fe2e8da088cc0d5f5acb41e1dfa8d7e961a59e10b"
 
 [[tasks]]
 name = "mls-bench/ml-selective-deferral"
-digest = "sha256:3f8034b0d7bec7a2a343d715b25d6d554e6c3d32c561a522240d0aeb47e5e69f"
+digest = "sha256:88d300b26217f1afd7278ae7571a4b9da061eddecbff9d0b332b09119c3da056"
 
 [[tasks]]
 name = "mls-bench/ml-subgroup-calibration-shift"
@@ -355,55 +355,55 @@ digest = "sha256:e5214e134a3cf07b16bfa6d9b0834c46b5fcb0862b61e1933f7a5605fad8e51
 
 [[tasks]]
 name = "mls-bench/ml-symbolic-regression"
-digest = "sha256:0a064c0b53b524738c30ad38e1556d39feb64a45aa4d43c1d5a6ed0ce2a0be13"
+digest = "sha256:5ae7a203ba89455c3d6aff09948639179e285b03f0c1aacdf2be1cc63c7fc12c"
 
 [[tasks]]
 name = "mls-bench/mlsys-fused-attention"
-digest = "sha256:79610137f82a89533ccc640d1bcd567af5b8b42a267f7ee9f229eb2fdae4642a"
+digest = "sha256:53ef536beff689b3affe20714dca69e87867e9c868b8d5601698a8207fd2311a"
 
 [[tasks]]
 name = "mls-bench/mlsys-moe-load-balance"
-digest = "sha256:e8e2d9c429cb6d9470739743d9d4a6e91b4c6758d19cccb7c5b0f80158fbaf3a"
+digest = "sha256:a0b2f4a596c6a9cbc18a6cdbc6994d0af4eff2df3b9da04d359927052a500e16"
 
 [[tasks]]
 name = "mls-bench/mlsys-sparse-attention-inference"
-digest = "sha256:54051e5084ba0f8a5adcbb6d4a668d2b473618bf93d86bfd1a3a02e23311efe9"
+digest = "sha256:83e018c72e18e20bf6b951e7f6bc3b3c1420bfda201764307fc6797905139fbc"
 
 [[tasks]]
 name = "mls-bench/optimization-bilevel"
-digest = "sha256:3f082645c5a7c6b26170538c295df852bdf7fb2058db48420f0e5c1c2294388b"
+digest = "sha256:a1007e4245591f889de8996c5b85267d41e968b80f610ad6a8b274e93f38adc1"
 
 [[tasks]]
 name = "mls-bench/optimization-convex-concave"
-digest = "sha256:2674750a508cfc18b80e132dad6fd22b00abf18a8dfc0bf72067817ece492996"
+digest = "sha256:6e8795398a1bfae815ab882e6c0c81a1a607db3822aa89e4313c2b73d35ce847"
 
 [[tasks]]
 name = "mls-bench/optimization-diagonal-net"
-digest = "sha256:48c545fe1c6c367fa26cf66ff2c2c7495a446a0c0ddc2c0a2a0fdf5612f3f3e9"
+digest = "sha256:0d802317dfc09a5ffd6650b644637358ad06660fcc13c3a4f0966fbe3ab8849e"
 
 [[tasks]]
 name = "mls-bench/optimization-dp-sgd"
-digest = "sha256:9e3b5534997215eeb7cc933d19ab08ae8b3a040cd8ac5d9056ac0b7ea4b82113"
+digest = "sha256:677549c607b55fda59a36b5a6e4b464e49c22213f42378c1b8a06217daae686a"
 
 [[tasks]]
 name = "mls-bench/optimization-evolution-strategy"
-digest = "sha256:bbbd8d73347b013484abbb76c58a3cc5ba2e5a74c887bfb33d01d6da776db524"
+digest = "sha256:6f048958eb00f6193cfc9f8b7e4f66f1013f8ac1519b936709b8eed9f1ec2a47"
 
 [[tasks]]
 name = "mls-bench/optimization-gradient-compression"
-digest = "sha256:e7d4aed3025d88ce1e7d7f296b9a3fbe3802c1607fe096272c0490b406bf4e4d"
+digest = "sha256:da23c9918418ab48e1d7558136f751a19c7ebcc1a9bcd13ec0ed4197902d4ffe"
 
 [[tasks]]
 name = "mls-bench/optimization-hyperparameter-search"
-digest = "sha256:3935a863a3c1ca812727fc1de322411fc608067d9cf619321b23ceaaa1c0b52c"
+digest = "sha256:76c96b486a5553c53fcfe73b7d5720955042a88ebaff441b7930c7e62efa4c93"
 
 [[tasks]]
 name = "mls-bench/optimization-multi-objective"
-digest = "sha256:821091e4cb646d36c12d2ed7b8e13c2a07ed3cf7df552185816ccf2502c0ed7f"
+digest = "sha256:5d5956741c1b90db658f4a4e866fe48f4878cea277bc71dfac505a917cd01e94"
 
 [[tasks]]
 name = "mls-bench/optimization-nas"
-digest = "sha256:ff7e5c44e830f1079bcbf590cf559dac71d5596a746559e75acd6b59e3981a86"
+digest = "sha256:7742b9362f73cfa976759e4af50c801893e7cb984fa60ea2344408387ed5cea5"
 
 [[tasks]]
 name = "mls-bench/optimization-online-bandit"
@@ -411,95 +411,95 @@ digest = "sha256:7e283083d06bc7e7d47490cfd9032b8733e2ae72cdf53a53f65b4c4bcb5d7a6
 
 [[tasks]]
 name = "mls-bench/optimization-pac-bayes-bound"
-digest = "sha256:8531c00cab5aad9adfcdab33d5f6b3df5b642addcd56fe9848b12b39253235c3"
+digest = "sha256:985765c86f3a7c7acb80efde67ca61bcc2085f2c22ccfd90555544923b59e84b"
 
 [[tasks]]
 name = "mls-bench/optimization-parity"
-digest = "sha256:dc3edf6ed53347e20f0fca8e75b6918288f95a78dbf09348c626d8e2244b165a"
+digest = "sha256:c93b0d573940bfbefabc409dbff8bcde2d35295e2da2ca197afd03983e0e808d"
 
 [[tasks]]
 name = "mls-bench/optimization-variance-reduction"
-digest = "sha256:6ea7baba0b817b781dbd2618d5da3fbad8e0368d98f144255e961e5cd51db6ac"
+digest = "sha256:5b5137cb6edad7234e445dae7169cc07207c99d31c5f0d4e0222b9ec3f9201d5"
 
 [[tasks]]
 name = "mls-bench/pde-design-solver"
-digest = "sha256:03138886dc9e5d54fde9846938826846f87c97172a53f6268c11ef002c9dd846"
+digest = "sha256:14fac1f28761ae280ad34341059d25800b6b476b2a97fbcdde005e97b917d4b0"
 
 [[tasks]]
 name = "mls-bench/quant-concept-drift"
-digest = "sha256:049c18d3326ae7e67a126e69b92d9efbd971651fbea4a9ef52a20afc7bee4566"
+digest = "sha256:f6690a3fc72c3ce9e3213c832fc5c954bf7f656186dd7675406f390f683ce52d"
 
 [[tasks]]
 name = "mls-bench/quant-graph-stock"
-digest = "sha256:2416016d2a0b88a8c1ff8d66a79137fea9a619f6a6a38708fcd6a650df26d98b"
+digest = "sha256:43c52ac3124116c070bcfd225f61e1e88aeaf02b617398c61cd47ebe456f6251"
 
 [[tasks]]
 name = "mls-bench/quant-stock-prediction"
-digest = "sha256:4de41824f6a32f6c86f12ce0430ae52ee39574a34b1df34cde9e54343dd614ce"
+digest = "sha256:1089ea23cbea5837db8e4fa410e1b506a47688b8603fe8e490174cf7be511d1e"
 
 [[tasks]]
 name = "mls-bench/rl-intrinsic-exploration"
-digest = "sha256:44237503e0153b25e24a454b3571c13b31f0eb5f1a5da5fc8111112a091a1a5b"
+digest = "sha256:f4cf9ad0b0a6d77b2ad1b663fcf740fae9f62df24ff65c1fb03ffea2b75ce557"
 
 [[tasks]]
 name = "mls-bench/rl-offline-adroit"
-digest = "sha256:7922d96e67f5ab27877571952b07abb52c4b57b988110e84db2abc6cec3a12ad"
+digest = "sha256:b9fcac53184a4c2afe3fb600b5806c5a3163f9391205135de562fd218cbdd9e4"
 
 [[tasks]]
 name = "mls-bench/rl-offline-continuous"
-digest = "sha256:109ce773db2b39241f5269d6a60e352d2820801e16963613fa4fb2e5c37601ae"
+digest = "sha256:6da6f7635ec6a4cda14ab29d3fea05ef95840476d24875853bbb8bbd502469b9"
 
 [[tasks]]
 name = "mls-bench/rl-offline-off2on"
-digest = "sha256:136406d6a4df22a0be9e8f31462ebe055e6487d9c10d02fc8338bf474b48f4fd"
+digest = "sha256:1a8a86c6fd33b9f309371aa22e9f1d0315519639bc0bb8505e42bfcc4709254d"
 
 [[tasks]]
 name = "mls-bench/rl-offpolicy-continuous"
-digest = "sha256:30a6e078acabb871200beb09f180672fa072d107a16fa9db2f519a55aacb88f1"
+digest = "sha256:9e58c36315288ad336f36ae71e275144c62d2cf210b917b7acc455e4dfbd5dbd"
 
 [[tasks]]
 name = "mls-bench/rl-onpolicy-continuous"
-digest = "sha256:891b44713f05177e9fabc3ed036c39ac7beb2d498895100dd76550b3d3f7d43d"
+digest = "sha256:3e036918ecf3f8d3c7c7d7a718a12926344761bade9b3b0bc90f8ba025a14f87"
 
 [[tasks]]
 name = "mls-bench/rl-reward-learning"
-digest = "sha256:54f89ed9e651b9f229709a3467d1e7c776b900c3a786fa25a866759aa76ad9fd"
+digest = "sha256:e795e7699dd0488e9cb19a5142f9bbab8f08e518ff7c69cfe2814271fff14e43"
 
 [[tasks]]
 name = "mls-bench/rl-value-atari"
-digest = "sha256:91df03e562fff47775c12668a74d56af82bc337f8f35fd783bf9266638577bb3"
+digest = "sha256:3c17ec17e7a8d69d4374e8bafaf73b8ba3c8c4b042de90f7ca81b0a0b4117e9a"
 
 [[tasks]]
 name = "mls-bench/rl-value-discrete"
-digest = "sha256:c353cd84c96c124d2c5f7ebab85584b8396c5cecb334f29c345bf1f0d16bdea0"
+digest = "sha256:8a826884c73f209f2341a145347544c7577a0416b4b650d2c3a2668bb58a478e"
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-guidance"
-digest = "sha256:de69e507886552c92899a7839b5f85040c26a9cbb0c9669696b3b6495e93438a"
+digest = "sha256:c9cf6cbd8ab9c3390b892f377f47b17e8186da0f5a4c03d67eae311b08873362"
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-policy"
-digest = "sha256:8d088c2970c6853e0bea92f6761b78bfef1fb283827008eb957ca319615b5652"
+digest = "sha256:92aad54f9610085324622b7556b8434af2483f5a763030acb2a4d130b14d0b09"
 
 [[tasks]]
 name = "mls-bench/robo-diffusion-sampling-method"
-digest = "sha256:19ba4ceada80ffdcef0f74b393083ae5729907746dc616cfcb2764573b0639a5"
+digest = "sha256:410ae614554d86688f7e9f9e6dd2438f2b5748fb454c28baeed69d7385473675"
 
 [[tasks]]
 name = "mls-bench/robo-humanoid-sim2real-algo"
-digest = "sha256:e96102bfc09c61ba011f372a7b020f2101386861fda5f60d36f7826166096019"
+digest = "sha256:0520f8615effb91010fe02e1f76a1232dbb91beafb7c4243cda9c3b6a920d459"
 
 [[tasks]]
 name = "mls-bench/robomimic-bc-loss"
-digest = "sha256:0ee4fc3c74c448ffba0895c8a34129322d4f12ac25e19c689f3fd1094144d21f"
+digest = "sha256:31a9ad0aeef8b68b8a0ce7c918b86bf6eaf52798a6ca77f9b394d93cc6944382"
 
 [[tasks]]
 name = "mls-bench/robomimic-iql-vf"
-digest = "sha256:a29fab1f02a9b6f18bddc93a1099605f981623db159140ef64047b0f4c4ec7a7"
+digest = "sha256:79aaab6731e58057bde20f2f3b0e7747900e0c4f2d4878770b919f7534411b6e"
 
 [[tasks]]
 name = "mls-bench/robomimic-obs-encoder"
-digest = "sha256:2186419db53916aba0130aa9af2bc50104de04091f8aa03fab6c9b84b0ba5d05"
+digest = "sha256:6b74fbd65078d4e8fc7a4df9d779868f1aba75600f30ff723cbee964239aaf8c"
 
 [[tasks]]
 name = "mls-bench/safe-rl"
@@ -507,31 +507,31 @@ digest = "sha256:f6aafbc3252ad2a4f2c5ed2057e805dc0f253104789071b9b57fa1e792e54c7
 
 [[tasks]]
 name = "mls-bench/security-adversarial-attack-black-box-score"
-digest = "sha256:371f470bfbeed6ef13163c0d0a4013b2895cd77d3030977be5fb79d6c4bc75fa"
+digest = "sha256:e94e205339b647a478a7c0a4475c0a35e7016eb9281588d77452c594b233a2f4"
 
 [[tasks]]
 name = "mls-bench/security-adversarial-attack-sparse-l0"
-digest = "sha256:5053b674991ce06449b7985c543848d2de6b08374c321eaf5e68fc5bcd047888"
+digest = "sha256:e2b3e4e20d66864a505de01c3a465e13df3d8b050afb629d457d0dc20469a522"
 
 [[tasks]]
 name = "mls-bench/security-adversarial-attack-white-box-linf"
-digest = "sha256:587f22981dc7b79d6693c9cfc0637e74a94631d4d8138c1883c34f983029e706"
+digest = "sha256:6b3c2e82b9cc574b91aebc70de4f80f2ecbea1baa948931a4e898b83050a980c"
 
 [[tasks]]
 name = "mls-bench/security-adversarial-training"
-digest = "sha256:1e193bdb629bc441759174bcb1ef5c2e094337cbd7260e923ee43fd469caca97"
+digest = "sha256:7e8f18541edb5e7962af29028a60e45142b7d979ac02473631f65757386f06c3"
 
 [[tasks]]
 name = "mls-bench/security-backdoor-defense"
-digest = "sha256:68a410031d393d846381bc0a071aebd0485aea889742fa6a7e86d80000c443fe"
+digest = "sha256:874b0509af0cd05fa6e9a61eb5bc040970f041beaedae2fae56f5da644c5a83d"
 
 [[tasks]]
 name = "mls-bench/security-machine-unlearning"
-digest = "sha256:7e47a903464c1b4c15e7c5e11ee628d237379386b68e10a4db8c80596126edb8"
+digest = "sha256:1413dd9181305181966467e73c38547357c18c7e693855b1a7a7538ce35f0c99"
 
 [[tasks]]
 name = "mls-bench/security-membership-inference-defense"
-digest = "sha256:dffd27ac067333c0fa8a521d86f1ec54f4a453e41ffd1888176aa3acb71b6120"
+digest = "sha256:86bb406ae995349f19efe0b1a42e113f0e4438f8c6001b96fa2f666e8b989cd7"
 
 [[tasks]]
 name = "mls-bench/security-poison-robust-learning"
@@ -539,36 +539,36 @@ digest = "sha256:a710c3586cd364e5589c85c3412002895b90c103bd7be966695af83e27c2ad2
 
 [[tasks]]
 name = "mls-bench/stf-traffic-forecast"
-digest = "sha256:2753fa6d45b650d8c19a76b8527121199ab9caf0b6b19c084538bed3b9dfba67"
+digest = "sha256:75d484ca505a68d3510673b120ccd0c406a95cc02911eec8ba516b87be167f2f"
 
 [[tasks]]
 name = "mls-bench/tdmpc2-planning"
-digest = "sha256:e4eabbe5de70519345588d99d7925f0243529b224f02bbd2a7671493dbd5143f"
+digest = "sha256:dad1b7bce4b9f519810ec0f6ce7e0581c2e2960e180474b797f1d278c4b0cb03"
 
 [[tasks]]
 name = "mls-bench/tdmpc2-simnorm"
-digest = "sha256:5daf922b0bcc22b1fada238ce6dfcadf9e3c445b8b0061446924972a8638c16c"
+digest = "sha256:a351c1e6efaeee1068b66f97d3c5f0e89884c239b03a269094c87b10df4a4212"
 
 [[tasks]]
 name = "mls-bench/ts-anomaly-detection"
-digest = "sha256:f8c53af18ae1990bee137dfe4f192702695c60e4c2afd3c7a37413fa8a8c9853"
+digest = "sha256:3e36adefe256eb18e7b002d5ac566a2c3ab9586d95680521333d04e17bac06ff"
 
 [[tasks]]
 name = "mls-bench/ts-classification"
-digest = "sha256:e36372f7d54641b5075100287539fee452bd96b6d8e01ffd8ae80f1aa570daa9"
+digest = "sha256:3e965372c646000c469ea22dab0ce5471731632d56d091a44f73a53b4137ddfa"
 
 [[tasks]]
 name = "mls-bench/ts-exogenous-forecast"
-digest = "sha256:8e0110a7c0bacccdcba9e2d8c85d49e60cc2b125a26281c8ceddf7417e7e546a"
+digest = "sha256:d9a59decaa00dfde1da5f8322a9c7bd8d453024ed0e42cb0b2f0d626bb43933f"
 
 [[tasks]]
 name = "mls-bench/ts-imputation"
-digest = "sha256:125e6d43c12865d3fcf417e699097c2d38588c925063413cd4e844e9191095cd"
+digest = "sha256:abafacc75160df5eb4a52de4bcf8710944b78600c2e3cbea4292ec0eb3081df5"
 
 [[tasks]]
 name = "mls-bench/ts-long-term-forecast"
-digest = "sha256:e5b35c96193b488ba1ec37395892d551105890eae079616b481d0e1eeb41d1fb"
+digest = "sha256:f4fa0d64a9a9cbd2ad6eba1f9b74444894d6e9dee79230e9a3f74b4e0e65ac46"
 
 [[tasks]]
 name = "mls-bench/ts-short-term-forecast"
-digest = "sha256:f148ecb77ae0af46cb4cc0718df5ada328640446baacd464b9e3b1040b51958f"
+digest = "sha256:29eba1628fc0bee58731fc871a472f8fef0089fddc0f5df7d502e57906d9f06f"

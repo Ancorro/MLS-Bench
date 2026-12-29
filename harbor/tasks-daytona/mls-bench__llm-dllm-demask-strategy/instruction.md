@@ -43,12 +43,12 @@ class DemaskDecoder:
         # Returns (x_output [1, prompt_len + gen_length], used_steps)
 ```
 
-`get_num_transfer_tokens(mask, steps)` is available outside the editable region — it returns the uniform schedule (`mask.sum() // steps` per step). Always return shape `[1, prompt_len + gen_length]`. `used_steps` counts model forward passes (lower = more efficient). The harness measures `avg_steps` itself: `model` is a handle that counts every forward call (each sequence in a batched call counts as one pass), and the counted passes, not the returned `used_steps`, are what gets scored.
+`get_num_transfer_tokens(mask, steps)` is available outside the editable region — it returns a per-row schedule that distributes the remainder one token at a time to the earliest steps. Always return shape `[1, prompt_len + gen_length]`. `used_steps` counts model forward passes (lower = more efficient). The harness measures `avg_steps` itself: `model` is a handle that counts every forward call (each sequence in a batched call counts as one pass), and the counted passes, not the returned `used_steps`, are what gets scored.
 
 ## Reference baseline strategies
 - `confidence_greedy` — LLaDA's `low_confidence` remasking: top-k by max prob.
 - `topk_margin` — Dream's `topk_margin`: top-k by (top1 prob − top2 prob).
-- `klass` — KLASS: KL-adaptive stability + confidence thresholds (KLASS paper, default `kl_threshold=0.01`, `conf_threshold=0.9`, `history_length=2`).
+- `klass` — KLASS: KL-adaptive stability + confidence thresholds (KLASS paper, runner settings `kl_threshold=0.01`, `conf_threshold=0.6` for math and `0.9` otherwise, `history_length=2`).
 
 ## Your Workspace
 
@@ -280,362 +280,371 @@ stay unchanged.
    201:     return DenoiserHandle(), (lambda: n[0])
    202: 
    203: 
-   204: def _measured_steps(forward_count, before: int, reported, n_warned: list) -> int:
-   205:     """Forward passes the decoder actually made in one decode() call."""
-   206:     used = forward_count() - before
-   207:     if reported != used and n_warned[0] < 3:
-   208:         n_warned[0] += 1
-   209:         print(f"[WARN] decode() reported used_steps={reported!r} but made "
-   210:               f"{used} denoiser forward passes; avg_steps counts the "
-   211:               f"measured passes.", flush=True)
-   212:     return used
-   213: 
-   214: 
-   215: # ---------------------------------------------------------------------------
-   216: # Data loading
-   217: # ---------------------------------------------------------------------------
-   218: 
-   219: def load_math(path: str) -> list[dict]:
-   220:     with open(path) as f:
-   221:         return [json.loads(line) for line in f if line.strip()]
-   222: 
-   223: 
-   224: def load_humaneval(path: str) -> list[dict]:
-   225:     opener = gzip.open if path.endswith(".gz") else open
-   226:     with opener(path, "rt") as f:
+   204: def _check_output_shape(output, prompt_len, gen_length):
+   205:     expected = (1, prompt_len + gen_length)
+   206:     if not torch.is_tensor(output) or tuple(output.shape) != expected:
+   207:         raise ValueError(f"decode must return a token tensor of shape {expected}")
+   208:
+   209:
+   210: def _measured_steps(forward_count, before: int, reported, n_warned: list) -> int:
+   211:     """Forward passes the decoder actually made in one decode() call."""
+   212:     used = forward_count() - before
+   213:     if reported != used and n_warned[0] < 3:
+   214:         n_warned[0] += 1
+   215:         print(f"[WARN] decode() reported used_steps={reported!r} but made "
+   216:               f"{used} denoiser forward passes; avg_steps counts the "
+   217:               f"measured passes.", flush=True)
+   218:     return used
+   219:
+   220:
+   221: # ---------------------------------------------------------------------------
+   222: # Data loading
+   223: # ---------------------------------------------------------------------------
+   224:
+   225: def load_math(path: str) -> list[dict]:
+   226:     with open(path) as f:
    227:         return [json.loads(line) for line in f if line.strip()]
    228: 
    229: 
-   230: # ---------------------------------------------------------------------------
-   231: # MATH evaluation (uses klass_utils extract_math_answer + compare_answers)
-   232: # ---------------------------------------------------------------------------
-   233: 
-   234: def _import_klass_utils():
-   235:     """Import klass_utils from task data dir (mounted at /workspace/_task)."""
-   236:     task_dir = os.environ.get("TASK_DIR", "/workspace/_task")
-   237:     sys.path.insert(0, os.path.join(task_dir, "data"))
-   238:     import klass_utils as ku
-   239:     return ku
-   240: 
-   241: 
-   242: def eval_math(model, tokenizer, decoder: DemaskDecoder, problems: list[dict],
-   243:               gen_length: int, steps: int, block_length: int, forward_count):
-   244:     ku = _import_klass_utils()
-   245:     n_warned = [0]
-   246:     sys_msg = ("Your task is to answer the question below. Give step by step "
-   247:                "reasoning before you answer, and when you're ready to answer, "
-   248:                "please use the format 'The final answer is'.")
-   249:     correct = 0
-   250:     total_steps = 0
-   251:     for i, ex in enumerate(problems):
-   252:         msgs = [{"role": "system", "content": sys_msg},
-   253:                 {"role": "user", "content": ex["problem"]}]
-   254:         prompt = tokenizer.apply_chat_template(msgs, add_generation_prompt=True,
-   255:                                                tokenize=False)
-   256:         input_ids = torch.tensor(tokenizer(prompt)["input_ids"],
-   257:                                  device=model.device).unsqueeze(0)
-   258:         gt = ku.extract_math_answer(ex["problem"], ex["solution"])
-   259:         before = forward_count()
-   260:         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
-   261:                                      block_length)
-   262:         used = _measured_steps(forward_count, before, used, n_warned)
-   263:         gen_text = tokenizer.batch_decode(
-   264:             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
-   265:         pred = ku.extract_math_answer(ex["problem"], gen_text)
-   266:         is_correct = ku.compare_answers(ex["problem"], gt, pred)
-   267:         if i < 2:
-   268:             print(f"[DEBUG] math example {i}:\n"
-   269:                   f"  problem: {ex['problem'][:150]}\n"
-   270:                   f"  gt={gt}\n"
-   271:                   f"  gen (first 400 chars): {gen_text[:400]}\n"
-   272:                   f"  pred={pred} correct={is_correct}", flush=True)
-   273:         if is_correct:
-   274:             correct += 1
-   275:         total_steps += used
-   276:         if (i + 1) % 10 == 0:
-   277:             print(f"TRAIN_METRICS: math {i+1}/{len(problems)} "
-   278:                   f"acc={correct/(i+1):.3f} "
-   279:                   f"avg_steps={total_steps/(i+1):.1f}", flush=True)
-   280:     return correct / max(len(problems), 1), total_steps / max(len(problems), 1)
-   281: 
-   282: 
-   283: # ---------------------------------------------------------------------------
-   284: # HumanEval evaluation (uses klass_utils evaluate_task)
-   285: # ---------------------------------------------------------------------------
-   286: 
-   287: def _run_humaneval(code: str, test: str, entry_point: str) -> bool:
-   288:     """Exec code + test + check(entry_point) in fresh namespace."""
-   289:     try:
-   290:         ns: dict = {}
-   291:         exec(code + "\n" + test + f"\ncheck({entry_point})\n", ns)
-   292:         return True
-   293:     except Exception:
-   294:         return False
-   295: 
-   296: 
-   297: def check_humaneval_code(code: str, problem: dict, timeout: float = 3.0) -> bool:
-   298:     import multiprocessing
-   299:     entry = problem["entry_point"]
-   300:     # If generated code lacks the function def, prepend problem prompt
-   301:     # (which provides function signature + docstring).
-   302:     if f"def {entry}" not in code:
-   303:         code = problem["prompt"] + code
-   304:     with multiprocessing.Pool(processes=1) as pool:
-   305:         res = pool.apply_async(_run_humaneval, (code, problem["test"], entry))
-   306:         try:
-   307:             return bool(res.get(timeout=timeout))
-   308:         except Exception:
-   309:             return False
-   310: 
-   311: 
-   312: def eval_humaneval(model, tokenizer, decoder: DemaskDecoder,
-   313:                    problems: list[dict], gen_length: int, steps: int,
-   314:                    block_length: int, forward_count):
-   315:     n_warned = [0]
-   316:     passed = 0
-   317:     total_steps = 0
-   318:     for i, p in enumerate(problems):
-   319:         msgs = [{"role": "system", "content": "You complete only Python code."},
-   320:                 {"role": "user", "content": p["prompt"]}]
-   321:         prompt = tokenizer.apply_chat_template(msgs, add_generation_prompt=True,
-   322:                                                tokenize=False)
-   323:         input_ids = torch.tensor(tokenizer(prompt)["input_ids"],
-   324:                                  device=model.device).unsqueeze(0)
-   325:         before = forward_count()
-   326:         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
-   327:                                      block_length)
-   328:         used = _measured_steps(forward_count, before, used, n_warned)
-   329:         gen_text = tokenizer.batch_decode(
-   330:             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
-   331:         eos = tokenizer.eos_token or ""
-   332:         if eos:
-   333:             gen_text = gen_text.split(eos)[0]
-   334:         m = re.search(r"```(?:python)?\n(.*?)(?:```|$)", gen_text, re.DOTALL)
-   335:         code = m.group(1).strip() if m else gen_text.strip()
-   336:         if i < 2:
-   337:             print(f"[DEBUG] humaneval {p['entry_point']}:\n"
-   338:                   f"gen (first 300 chars): {gen_text[:300]}\n"
-   339:                   f"code (first 200 chars): {code[:200]}", flush=True)
-   340:         ok = check_humaneval_code(code, p, timeout=3)
-   341:         if ok:
-   342:             passed += 1
-   343:         total_steps += used
-   344:         if (i + 1) % 10 == 0:
-   345:             print(f"TRAIN_METRICS: humaneval {i+1}/{len(problems)} "
-   346:                   f"pass@1={passed/(i+1):.3f} "
-   347:                   f"avg_steps={total_steps/(i+1):.1f}", flush=True)
-   348:     return passed / max(len(problems), 1), total_steps / max(len(problems), 1)
-   349: 
-   350: 
-   351: # ---------------------------------------------------------------------------
-   352: # Open-ended text generation evaluation (gen_ppl, MAUVE, entropy, rep2)
-   353: # ---------------------------------------------------------------------------
-   354: 
-   355: def _truncate_at_eos(text: str, eos_tokens=("</s>", "<|endoftext|>", "<|im_end|>")):
-   356:     for eos in eos_tokens:
-   357:         idx = text.find(eos)
-   358:         if idx >= 0:
-   359:             text = text[:idx]
-   360:     return text.strip()
-   361: 
+   230: def load_humaneval(path: str) -> list[dict]:
+   231:     opener = gzip.open if path.endswith(".gz") else open
+   232:     with opener(path, "rt") as f:
+   233:         return [json.loads(line) for line in f if line.strip()]
+   234:
+   235:
+   236: # ---------------------------------------------------------------------------
+   237: # MATH evaluation (uses klass_utils extract_math_answer + compare_answers)
+   238: # ---------------------------------------------------------------------------
+   239:
+   240: def _import_klass_utils():
+   241:     """Import klass_utils from task data dir (mounted at /workspace/_task)."""
+   242:     task_dir = os.environ.get("TASK_DIR", "/workspace/_task")
+   243:     sys.path.insert(0, os.path.join(task_dir, "data"))
+   244:     import klass_utils as ku
+   245:     return ku
+   246:
+   247:
+   248: def eval_math(model, tokenizer, decoder: DemaskDecoder, problems: list[dict],
+   249:               gen_length: int, steps: int, block_length: int, forward_count):
+   250:     ku = _import_klass_utils()
+   251:     n_warned = [0]
+   252:     sys_msg = ("Your task is to answer the question below. Give step by step "
+   253:                "reasoning before you answer, and when you're ready to answer, "
+   254:                "please use the format 'The final answer is'.")
+   255:     correct = 0
+   256:     total_steps = 0
+   257:     for i, ex in enumerate(problems):
+   258:         msgs = [{"role": "system", "content": sys_msg},
+   259:                 {"role": "user", "content": ex["problem"]}]
+   260:         prompt = tokenizer.apply_chat_template(msgs, add_generation_prompt=True,
+   261:                                                tokenize=False)
+   262:         input_ids = torch.tensor(tokenizer(prompt)["input_ids"],
+   263:                                  device=model.device).unsqueeze(0)
+   264:         gt = ku.extract_math_answer(ex["problem"], ex["solution"])
+   265:         before = forward_count()
+   266:         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
+   267:                                      block_length)
+   268:         used = _measured_steps(forward_count, before, used, n_warned)
+   269:         _check_output_shape(x_out, input_ids.shape[1], gen_length)
+   270:         gen_text = tokenizer.batch_decode(
+   271:             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
+   272:         pred = ku.extract_math_answer(ex["problem"], gen_text)
+   273:         is_correct = ku.compare_answers(ex["problem"], gt, pred)
+   274:         if i < 2:
+   275:             print(f"[DEBUG] math example {i}:\n"
+   276:                   f"  problem: {ex['problem'][:150]}\n"
+   277:                   f"  gt={gt}\n"
+   278:                   f"  gen (first 400 chars): {gen_text[:400]}\n"
+   279:                   f"  pred={pred} correct={is_correct}", flush=True)
+   280:         if is_correct:
+   281:             correct += 1
+   282:         total_steps += used
+   283:         if (i + 1) % 10 == 0:
+   284:             print(f"TRAIN_METRICS: math {i+1}/{len(problems)} "
+   285:                   f"acc={correct/(i+1):.3f} "
+   286:                   f"avg_steps={total_steps/(i+1):.1f}", flush=True)
+   287:     return correct / max(len(problems), 1), total_steps / max(len(problems), 1)
+   288:
+   289:
+   290: # ---------------------------------------------------------------------------
+   291: # HumanEval evaluation (uses klass_utils evaluate_task)
+   292: # ---------------------------------------------------------------------------
+   293:
+   294: def _run_humaneval(code: str, test: str, entry_point: str) -> bool:
+   295:     """Exec code + test + check(entry_point) in fresh namespace."""
+   296:     try:
+   297:         ns: dict = {}
+   298:         exec(code + "\n" + test + f"\ncheck({entry_point})\n", ns)
+   299:         return True
+   300:     except Exception:
+   301:         return False
+   302:
+   303:
+   304: def check_humaneval_code(code: str, problem: dict, timeout: float = 3.0) -> bool:
+   305:     import multiprocessing
+   306:     entry = problem["entry_point"]
+   307:     # If generated code lacks the function def, prepend problem prompt
+   308:     # (which provides function signature + docstring).
+   309:     if f"def {entry}" not in code:
+   310:         code = problem["prompt"] + code
+   311:     with multiprocessing.Pool(processes=1) as pool:
+   312:         res = pool.apply_async(_run_humaneval, (code, problem["test"], entry))
+   313:         try:
+   314:             return bool(res.get(timeout=timeout))
+   315:         except Exception:
+   316:             return False
+   317:
+   318:
+   319: def eval_humaneval(model, tokenizer, decoder: DemaskDecoder,
+   320:                    problems: list[dict], gen_length: int, steps: int,
+   321:                    block_length: int, forward_count):
+   322:     n_warned = [0]
+   323:     passed = 0
+   324:     total_steps = 0
+   325:     for i, p in enumerate(problems):
+   326:         msgs = [{"role": "system", "content": "You complete only Python code."},
+   327:                 {"role": "user", "content": p["prompt"]}]
+   328:         prompt = tokenizer.apply_chat_template(msgs, add_generation_prompt=True,
+   329:                                                tokenize=False)
+   330:         input_ids = torch.tensor(tokenizer(prompt)["input_ids"],
+   331:                                  device=model.device).unsqueeze(0)
+   332:         before = forward_count()
+   333:         x_out, used = decoder.decode(model, input_ids, gen_length, steps,
+   334:                                      block_length)
+   335:         used = _measured_steps(forward_count, before, used, n_warned)
+   336:         _check_output_shape(x_out, input_ids.shape[1], gen_length)
+   337:         gen_text = tokenizer.batch_decode(
+   338:             x_out[:, input_ids.shape[1]:], skip_special_tokens=True)[0]
+   339:         eos = tokenizer.eos_token or ""
+   340:         if eos:
+   341:             gen_text = gen_text.split(eos)[0]
+   342:         m = re.search(r"```(?:python)?\n(.*?)(?:```|$)", gen_text, re.DOTALL)
+   343:         code = m.group(1).strip() if m else gen_text.strip()
+   344:         if i < 2:
+   345:             print(f"[DEBUG] humaneval {p['entry_point']}:\n"
+   346:                   f"gen (first 300 chars): {gen_text[:300]}\n"
+   347:                   f"code (first 200 chars): {code[:200]}", flush=True)
+   348:         ok = check_humaneval_code(code, p, timeout=3)
+   349:         if ok:
+   350:             passed += 1
+   351:         total_steps += used
+   352:         if (i + 1) % 10 == 0:
+   353:             print(f"TRAIN_METRICS: humaneval {i+1}/{len(problems)} "
+   354:                   f"pass@1={passed/(i+1):.3f} "
+   355:                   f"avg_steps={total_steps/(i+1):.1f}", flush=True)
+   356:     return passed / max(len(problems), 1), total_steps / max(len(problems), 1)
+   357:
+   358:
+   359: # ---------------------------------------------------------------------------
+   360: # Open-ended text generation evaluation (gen_ppl, MAUVE, entropy, rep2)
+   361: # ---------------------------------------------------------------------------
    362: 
-   363: def compute_conditional_gen_ppl(prefix_texts, gen_texts, device):
-   364:     from transformers import AutoModelForCausalLM, AutoTokenizer
-   365:     import math as _m
-   366:     tok = AutoTokenizer.from_pretrained("openai-community/gpt2-large")
-   367:     mdl = AutoModelForCausalLM.from_pretrained(
-   368:         "openai-community/gpt2-large").to(device).eval()
-   369:     total_loss, total_tokens = 0.0, 0
-   370:     for prefix, gen in zip(prefix_texts, gen_texts):
-   371:         if not gen.strip():
-   372:             continue
-   373:         p_ids = tok.encode(prefix, add_special_tokens=False)
-   374:         g_ids = tok.encode(gen, add_special_tokens=False)
-   375:         all_ids = (p_ids + g_ids)[:1024]
-   376:         if len(p_ids) >= len(all_ids):
-   377:             continue
-   378:         ids = torch.tensor([all_ids], device=device)
-   379:         with torch.no_grad():
-   380:             logits = mdl(ids).logits[:, :-1, :]
-   381:         labels = ids[:, 1:]
-   382:         start = max(len(p_ids) - 1, 0)
-   383:         loss = F.cross_entropy(
-   384:             logits[:, start:, :].reshape(-1, logits.shape[-1]),
-   385:             labels[:, start:].reshape(-1), reduction="sum")
-   386:         total_loss += loss.item()
-   387:         total_tokens += labels[:, start:].numel()
-   388:     del mdl
-   389:     torch.cuda.empty_cache()
-   390:     return _m.exp(total_loss / total_tokens) if total_tokens else float("inf")
-   391: 
-   392: 
-   393: def compute_mauve(gen_texts, ref_texts):
-   394:     try:
-   395:         import mauve
-   396:         r = mauve.compute_mauve(p_text=ref_texts, q_text=gen_texts,
-   397:                                 device_id=0 if torch.cuda.is_available() else -1,
-   398:                                 max_text_length=512, verbose=False,
-   399:                                 featurize_model_name="openai-community/gpt2-large")
-   400:         return float(r.mauve)
-   401:     except Exception as e:
-   402:         print(f"[WARN] MAUVE failed: {e}", flush=True)
-   403:         return 0.0
-   404: 
-   405: 
-   406: def compute_entropy_rep2(texts):
-   407:     from collections import Counter
-   408:     import math as _m
-   409:     all_bigrams = []
-   410:     rep_ratios = []
-   411:     for t in texts:
-   412:         words = t.split()
-   413:         bigrams = [f"{words[i]} {words[i+1]}" for i in range(len(words)-1)]
-   414:         all_bigrams.extend(bigrams)
-   415:         if bigrams:
-   416:             rep_ratios.append(1.0 - len(set(bigrams)) / len(bigrams))
-   417:         else:
-   418:             rep_ratios.append(0.0)
-   419:     ent = 0.0
-   420:     if all_bigrams:
-   421:         c = Counter(all_bigrams)
-   422:         tot = sum(c.values())
-   423:         for v in c.values():
-   424:             p = v / tot
-   425:             if p > 0:
-   426:                 ent -= p * _m.log2(p)
-   427:     rep2 = sum(rep_ratios) / max(len(rep_ratios), 1)
-   428:     return ent, rep2
-   429: 
-   430: 
-   431: def eval_text(model, tokenizer, decoder: DemaskDecoder, raw_texts: list[str],
-   432:               prefix_len: int, gen_length: int, steps: int, block_length: int,
-   433:               n_samples: int, seed: int, forward_count):
-   434:     """Prefix-conditioned C4 continuation. Reports gen_ppl/MAUVE/entropy/rep2."""
-   435:     import random as _r
-   436:     rng = _r.Random(seed)
-   437:     if len(raw_texts) > n_samples:
-   438:         raw_texts = rng.sample(raw_texts, n_samples)
-   439: 
-   440:     # Build prefix prompts (raw, no chat template — Dream-Instruct as a base LM)
-   441:     prefix_ids_list, prefix_texts, valid_refs = [], [], []
-   442:     for txt in raw_texts:
-   443:         ids = tokenizer.encode(txt, add_special_tokens=False)
-   444:         if len(ids) >= prefix_len + gen_length:
-   445:             pids = ids[:prefix_len]
-   446:             prefix_ids_list.append(pids)
-   447:             prefix_texts.append(tokenizer.decode(pids, skip_special_tokens=True))
-   448:             ref_ids = ids[prefix_len:prefix_len + gen_length]
-   449:             valid_refs.append(tokenizer.decode(ref_ids, skip_special_tokens=True))
-   450:     print(f"[INFO] kept {len(prefix_ids_list)}/{len(raw_texts)} texts "
-   451:           f"long enough for prefix={prefix_len}+gen={gen_length}", flush=True)
-   452: 
-   453:     gen_texts, total_used = [], 0
-   454:     n_warned = [0]
-   455:     for i, pids in enumerate(prefix_ids_list):
-   456:         ids = torch.tensor([pids], dtype=torch.long, device=model.device)
-   457:         before = forward_count()
-   458:         x_out, used = decoder.decode(model, ids, gen_length, steps, block_length)
-   459:         used = _measured_steps(forward_count, before, used, n_warned)
-   460:         gen = tokenizer.decode(x_out[0, ids.shape[1]:].tolist(),
-   461:                                skip_special_tokens=True)
-   462:         gen = _truncate_at_eos(gen)
-   463:         gen_texts.append(gen)
-   464:         total_used += used
-   465:         if (i + 1) % 10 == 0:
-   466:             print(f"TRAIN_METRICS: text {i+1}/{len(prefix_ids_list)} "
-   467:                   f"avg_steps={total_used/(i+1):.1f}", flush=True)
-   468: 
-   469:     avg_steps = total_used / max(len(prefix_ids_list), 1)
-   470:     print("[INFO] unloading gen model, computing GPT-2 ppl...", flush=True)
-   471:     del model
-   472:     torch.cuda.empty_cache()
-   473: 
-   474:     ppl = compute_conditional_gen_ppl(prefix_texts, gen_texts, "cuda")
-   475:     mauve = compute_mauve(gen_texts, valid_refs)
-   476:     entropy, rep2 = compute_entropy_rep2(gen_texts)
-   477:     return ppl, mauve, entropy, rep2, avg_steps
-   478: 
-   479: 
-   480: # ---------------------------------------------------------------------------
-   481: # Main
-   482: # ---------------------------------------------------------------------------
-   483: 
-   484: def main():
-   485:     parser = argparse.ArgumentParser()
-   486:     parser.add_argument("--task", choices=["math", "humaneval", "text"],
-   487:                         required=True)
-   488:     parser.add_argument("--model", choices=sorted(MODEL_CONFIGS), required=True)
-   489:     parser.add_argument("--steps", type=int, default=256)
-   490:     parser.add_argument("--gen-length", type=int, default=256)
-   491:     parser.add_argument("--block-length", type=int, default=64)
-   492:     parser.add_argument("--conf-threshold", type=float, default=0.9)
-   493:     parser.add_argument("--kl-threshold", type=float, default=0.01)
-   494:     parser.add_argument("--history-length", type=int, default=2)
-   495:     parser.add_argument("--temperature", type=float, default=0.0)
-   496:     parser.add_argument("--seed", type=int, default=42)
-   497:     parser.add_argument("--data-path", required=True)
-   498:     parser.add_argument("--n-samples", type=int, default=0,
-   499:                         help="0 = use all problems")
-   500:     parser.add_argument("--prefix-len", type=int, default=32,
-   501:                         help="Prefix length (text task)")
-   502:     parser.add_argument("--output-dir", default=".")
-   503:     args = parser.parse_args()
-   504: 
-   505:     torch.manual_seed(args.seed)
-   506:     np.random.seed(args.seed)
-   507:     device = "cuda" if torch.cuda.is_available() else "cpu"
-   508: 
-   509:     print(f"[INFO] Loading {args.model}...", flush=True)
-   510:     raw_model, tokenizer, mask_id = load_instruct_model(args.model, device)
-   511:     # The decoder and eval loops only see the counting handle.
-   512:     model, forward_count = _count_denoiser_forwards(raw_model)
-   513:     del raw_model
-   514: 
-   515:     decoder = DemaskDecoder(
-   516:         mask_id=mask_id,
-   517:         temperature=args.temperature,
-   518:         conf_threshold=args.conf_threshold,
-   519:         kl_threshold=args.kl_threshold,
-   520:         history_length=args.history_length,
-   521:     )
-   522: 
-   523:     print(f"[INFO] task={args.task} steps={args.steps} "
-   524:           f"gen_length={args.gen_length} block_length={args.block_length}",
-   525:           flush=True)
-   526: 
-   527:     if args.task == "math":
-   528:         problems = load_math(args.data_path)
-   529:         if args.n_samples > 0:
-   530:             problems = problems[:args.n_samples]
-   531:         acc, avg_steps = eval_math(
-   532:             model, tokenizer, decoder, problems,
-   533:             args.gen_length, args.steps, args.block_length, forward_count)
-   534:         print(f"TEST_METRICS: accuracy={acc:.4f} avg_steps={avg_steps:.2f} "
-   535:               f"n_samples={len(problems)}", flush=True)
-   536:     elif args.task == "humaneval":
-   537:         problems = load_humaneval(args.data_path)
+   363: def _truncate_at_eos(text: str, eos_tokens=("</s>", "<|endoftext|>", "<|im_end|>")):
+   364:     for eos in eos_tokens:
+   365:         idx = text.find(eos)
+   366:         if idx >= 0:
+   367:             text = text[:idx]
+   368:     return text.strip()
+   369:
+   370:
+   371: def compute_conditional_gen_ppl(prefix_texts, gen_texts, device):
+   372:     from transformers import AutoModelForCausalLM, AutoTokenizer
+   373:     import math as _m
+   374:     tok = AutoTokenizer.from_pretrained("openai-community/gpt2-large")
+   375:     mdl = AutoModelForCausalLM.from_pretrained(
+   376:         "openai-community/gpt2-large").to(device).eval()
+   377:     total_loss, total_tokens = 0.0, 0
+   378:     for prefix, gen in zip(prefix_texts, gen_texts):
+   379:         if not gen.strip():
+   380:             continue
+   381:         p_ids = tok.encode(prefix, add_special_tokens=False)
+   382:         g_ids = tok.encode(gen, add_special_tokens=False)
+   383:         all_ids = (p_ids + g_ids)[:1024]
+   384:         if len(p_ids) >= len(all_ids):
+   385:             continue
+   386:         ids = torch.tensor([all_ids], device=device)
+   387:         with torch.no_grad():
+   388:             logits = mdl(ids).logits[:, :-1, :]
+   389:         labels = ids[:, 1:]
+   390:         start = max(len(p_ids) - 1, 0)
+   391:         loss = F.cross_entropy(
+   392:             logits[:, start:, :].reshape(-1, logits.shape[-1]),
+   393:             labels[:, start:].reshape(-1), reduction="sum")
+   394:         total_loss += loss.item()
+   395:         total_tokens += labels[:, start:].numel()
+   396:     del mdl
+   397:     torch.cuda.empty_cache()
+   398:     return _m.exp(total_loss / total_tokens) if total_tokens else float("inf")
+   399:
+   400:
+   401: def compute_mauve(gen_texts, ref_texts):
+   402:     try:
+   403:         import mauve
+   404:         r = mauve.compute_mauve(p_text=ref_texts, q_text=gen_texts,
+   405:                                 device_id=0 if torch.cuda.is_available() else -1,
+   406:                                 max_text_length=512, verbose=False,
+   407:                                 featurize_model_name="openai-community/gpt2-large")
+   408:         return float(r.mauve)
+   409:     except Exception as e:
+   410:         print(f"[WARN] MAUVE failed: {e}", flush=True)
+   411:         return 0.0
+   412:
+   413:
+   414: def compute_entropy_rep2(texts):
+   415:     from collections import Counter
+   416:     import math as _m
+   417:     all_bigrams = []
+   418:     rep_ratios = []
+   419:     for t in texts:
+   420:         words = t.split()
+   421:         bigrams = [f"{words[i]} {words[i+1]}" for i in range(len(words)-1)]
+   422:         all_bigrams.extend(bigrams)
+   423:         if bigrams:
+   424:             rep_ratios.append(1.0 - len(set(bigrams)) / len(bigrams))
+   425:         else:
+   426:             rep_ratios.append(0.0)
+   427:     ent = 0.0
+   428:     if all_bigrams:
+   429:         c = Counter(all_bigrams)
+   430:         tot = sum(c.values())
+   431:         for v in c.values():
+   432:             p = v / tot
+   433:             if p > 0:
+   434:                 ent -= p * _m.log2(p)
+   435:     rep2 = sum(rep_ratios) / max(len(rep_ratios), 1)
+   436:     return ent, rep2
+   437:
+   438:
+   439: def eval_text(model, tokenizer, decoder: DemaskDecoder, raw_texts: list[str],
+   440:               prefix_len: int, gen_length: int, steps: int, block_length: int,
+   441:               n_samples: int, seed: int, forward_count):
+   442:     """Prefix-conditioned C4 continuation. Reports gen_ppl/MAUVE/entropy/rep2."""
+   443:     import random as _r
+   444:     rng = _r.Random(seed)
+   445:     if len(raw_texts) > n_samples:
+   446:         raw_texts = rng.sample(raw_texts, n_samples)
+   447:
+   448:     # Build prefix prompts (raw, no chat template — Dream-Instruct as a base LM)
+   449:     prefix_ids_list, prefix_texts, valid_refs = [], [], []
+   450:     for txt in raw_texts:
+   451:         ids = tokenizer.encode(txt, add_special_tokens=False)
+   452:         if len(ids) >= prefix_len + gen_length:
+   453:             pids = ids[:prefix_len]
+   454:             prefix_ids_list.append(pids)
+   455:             prefix_texts.append(tokenizer.decode(pids, skip_special_tokens=True))
+   456:             ref_ids = ids[prefix_len:prefix_len + gen_length]
+   457:             valid_refs.append(tokenizer.decode(ref_ids, skip_special_tokens=True))
+   458:     print(f"[INFO] kept {len(prefix_ids_list)}/{len(raw_texts)} texts "
+   459:           f"long enough for prefix={prefix_len}+gen={gen_length}", flush=True)
+   460:
+   461:     gen_texts, total_used = [], 0
+   462:     n_warned = [0]
+   463:     for i, pids in enumerate(prefix_ids_list):
+   464:         ids = torch.tensor([pids], dtype=torch.long, device=model.device)
+   465:         before = forward_count()
+   466:         x_out, used = decoder.decode(model, ids, gen_length, steps, block_length)
+   467:         used = _measured_steps(forward_count, before, used, n_warned)
+   468:         _check_output_shape(x_out, ids.shape[1], gen_length)
+   469:         gen = tokenizer.decode(x_out[0, ids.shape[1]:].tolist(),
+   470:                                skip_special_tokens=True)
+   471:         gen = _truncate_at_eos(gen)
+   472:         gen_texts.append(gen)
+   473:         total_used += used
+   474:         if (i + 1) % 10 == 0:
+   475:             print(f"TRAIN_METRICS: text {i+1}/{len(prefix_ids_list)} "
+   476:                   f"avg_steps={total_used/(i+1):.1f}", flush=True)
+   477:
+   478:     avg_steps = total_used / max(len(prefix_ids_list), 1)
+   479:     print("[INFO] unloading gen model, computing GPT-2 ppl...", flush=True)
+   480:     del model
+   481:     torch.cuda.empty_cache()
+   482:
+   483:     ppl = compute_conditional_gen_ppl(prefix_texts, gen_texts, "cuda")
+   484:     mauve = compute_mauve(gen_texts, valid_refs)
+   485:     entropy, rep2 = compute_entropy_rep2(gen_texts)
+   486:     return ppl, mauve, entropy, rep2, avg_steps
+   487:
+   488:
+   489: # ---------------------------------------------------------------------------
+   490: # Main
+   491: # ---------------------------------------------------------------------------
+   492:
+   493: def main():
+   494:     parser = argparse.ArgumentParser()
+   495:     parser.add_argument("--task", choices=["math", "humaneval", "text"],
+   496:                         required=True)
+   497:     parser.add_argument("--model", choices=sorted(MODEL_CONFIGS), required=True)
+   498:     parser.add_argument("--steps", type=int, default=256)
+   499:     parser.add_argument("--gen-length", type=int, default=256)
+   500:     parser.add_argument("--block-length", type=int, default=64)
+   501:     parser.add_argument("--conf-threshold", type=float, default=0.9)
+   502:     parser.add_argument("--kl-threshold", type=float, default=0.01)
+   503:     parser.add_argument("--history-length", type=int, default=2)
+   504:     parser.add_argument("--temperature", type=float, default=0.0)
+   505:     parser.add_argument("--seed", type=int, default=42)
+   506:     parser.add_argument("--data-path", required=True)
+   507:     parser.add_argument("--n-samples", type=int, default=0,
+   508:                         help="0 = use all problems")
+   509:     parser.add_argument("--prefix-len", type=int, default=32,
+   510:                         help="Prefix length (text task)")
+   511:     parser.add_argument("--output-dir", default=".")
+   512:     args = parser.parse_args()
+   513:
+   514:     torch.manual_seed(args.seed)
+   515:     np.random.seed(args.seed)
+   516:     device = "cuda" if torch.cuda.is_available() else "cpu"
+   517:
+   518:     print(f"[INFO] Loading {args.model}...", flush=True)
+   519:     raw_model, tokenizer, mask_id = load_instruct_model(args.model, device)
+   520:     # The decoder and eval loops only see the counting handle.
+   521:     model, forward_count = _count_denoiser_forwards(raw_model)
+   522:     del raw_model
+   523:
+   524:     decoder = DemaskDecoder(
+   525:         mask_id=mask_id,
+   526:         temperature=args.temperature,
+   527:         conf_threshold=args.conf_threshold,
+   528:         kl_threshold=args.kl_threshold,
+   529:         history_length=args.history_length,
+   530:     )
+   531:
+   532:     print(f"[INFO] task={args.task} steps={args.steps} "
+   533:           f"gen_length={args.gen_length} block_length={args.block_length}",
+   534:           flush=True)
+   535:
+   536:     if args.task == "math":
+   537:         problems = load_math(args.data_path)
    538:         if args.n_samples > 0:
    539:             problems = problems[:args.n_samples]
-   540:         acc, avg_steps = eval_humaneval(
+   540:         acc, avg_steps = eval_math(
    541:             model, tokenizer, decoder, problems,
    542:             args.gen_length, args.steps, args.block_length, forward_count)
    543:         print(f"TEST_METRICS: accuracy={acc:.4f} avg_steps={avg_steps:.2f} "
    544:               f"n_samples={len(problems)}", flush=True)
-   545:     else:  # text
-   546:         with open(args.data_path) as f:
-   547:             texts = json.load(f)
-   548:         n = args.n_samples if args.n_samples > 0 else 256
-   549:         ppl, mauve, ent, rep2, avg_steps = eval_text(
-   550:             model, tokenizer, decoder, texts,
-   551:             args.prefix_len, args.gen_length, args.steps, args.block_length,
-   552:             n_samples=n, seed=args.seed, forward_count=forward_count)
-   553:         print(f"TEST_METRICS: gen_ppl={ppl:.4f} mauve={mauve:.4f} "
-   554:               f"entropy={ent:.4f} rep2={rep2:.4f} avg_steps={avg_steps:.2f} "
-   555:               f"n_samples={n}", flush=True)
-   556: 
-   557: 
-   558: if __name__ == "__main__":
-   559:     main()
+   545:     elif args.task == "humaneval":
+   546:         problems = load_humaneval(args.data_path)
+   547:         if args.n_samples > 0:
+   548:             problems = problems[:args.n_samples]
+   549:         acc, avg_steps = eval_humaneval(
+   550:             model, tokenizer, decoder, problems,
+   551:             args.gen_length, args.steps, args.block_length, forward_count)
+   552:         print(f"TEST_METRICS: accuracy={acc:.4f} avg_steps={avg_steps:.2f} "
+   553:               f"n_samples={len(problems)}", flush=True)
+   554:     else:  # text
+   555:         with open(args.data_path) as f:
+   556:             texts = json.load(f)
+   557:         n = args.n_samples if args.n_samples > 0 else 256
+   558:         ppl, mauve, ent, rep2, avg_steps = eval_text(
+   559:             model, tokenizer, decoder, texts,
+   560:             args.prefix_len, args.gen_length, args.steps, args.block_length,
+   561:             n_samples=n, seed=args.seed, forward_count=forward_count)
+   562:         print(f"TEST_METRICS: gen_ppl={ppl:.4f} mauve={mauve:.4f} "
+   563:               f"entropy={ent:.4f} rep2={rep2:.4f} avg_steps={avg_steps:.2f} "
+   564:               f"n_samples={n}", flush=True)
+   565:
+   566:
+   567: if __name__ == "__main__":
+   568:     main()
 ```
 
 ## Reference Baselines

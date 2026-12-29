@@ -270,7 +270,8 @@ def main():
     # AUC of learning curve (trapezoidal rule, normalized to [0,1] range)
     n_points = len(accs)
     if n_points > 1:
-        auc = np.trapz(accs, dx=1.0 / (n_points - 1))
+        integrate = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+        auc = integrate(accs, dx=1.0 / (n_points - 1))
     else:
         auc = accs[0]
 

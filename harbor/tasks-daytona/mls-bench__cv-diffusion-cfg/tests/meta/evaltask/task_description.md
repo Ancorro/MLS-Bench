@@ -35,10 +35,10 @@ constrained alternatives:
 
 ## Implementation Contract
 
-Implement the guidance rule for both Stable Diffusion v1.5 and SDXL by editing
+Implement the guidance rule for Stable Diffusion v1.5, v2.0 base and SDXL by editing
 the marked editable regions of two files:
 
-1. **`latent_diffusion.py`** — `BaseDDIMCFGpp` class for SD v1.5
+1. **`latent_diffusion.py`** — `BaseDDIMCFGpp` class shared by SD v1.5 and v2.0 base
    (`sample()` method). Available helpers:
    `self.get_text_embed()`, `self.initialize_latent()`,
    `self.predict_noise()`, `self.alpha(t)`.
@@ -76,7 +76,7 @@ base-class `__init__` set up is rejected.
 
 ## Fixed Pipeline
 
-- Models: Stable Diffusion v1.5 and SDXL (frozen weights).
+- Models: Stable Diffusion v1.5, v2.0 base and SDXL (frozen weights).
 - Sampling: fixed sampler call structure with a fixed step budget.
 - Prompts: shared evaluation prompt set across all baselines.
 

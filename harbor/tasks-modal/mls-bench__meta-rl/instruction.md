@@ -4,7 +4,7 @@
 
 ## Research Question
 Design a context encoder for the PEARL meta-reinforcement learning
-algorithm that maps transition tuples `(state, action, reward, next_state)`
+algorithm that maps transition tuples `(state, action, reward[, next_state])`
 to latent task representations. The encoder should enable effective task
 inference from limited interaction data so that the agent can adapt
 quickly to unseen tasks.
@@ -141,7 +141,7 @@ Other files you may **read** for context (do not modify):
 
 ## Parameter Budget
 
-Keep your model's total parameter count at or below the strongest reference baseline's. A check runs automatically — you don't need to invoke it — and a materially larger model makes the run invalid. The contribution must be algorithmic, not extra capacity.
+The automatic size check uses the largest parameter count measured across the reference models. Keep your model comparable in size. A model that exceeds the allowed margin fails the check.
 
 ## Reference Baselines
 

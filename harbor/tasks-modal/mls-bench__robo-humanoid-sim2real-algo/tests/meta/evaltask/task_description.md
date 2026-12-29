@@ -82,7 +82,7 @@ The training command ranges are fixed (read-only) at the official XBot recipe: `
 
 **5. PPO hyperparameters: `humanoid_config_custom.py`**
 
-PPO algorithm hyperparameters (`learning_rate`, `entropy_coef`, `num_learning_epochs`, `gamma`, `lam`, `num_mini_batches`) are editable per baseline so different algorithm variants (e.g. adaptive-KL, layernorm) can use their own training recipe without editing the algorithm code. Architecture and infrastructure constants (`num_envs`, `max_iterations`, `num_steps_per_env`, network sizes) remain fixed for fair comparison.
+PPO algorithm hyperparameters (`learning_rate`, `entropy_coef`, `num_learning_epochs`, `gamma`, `lam`, `num_mini_batches`) are editable per baseline so different algorithm variants (e.g. adaptive-KL, layernorm) can use their own training recipe without editing the algorithm code. The configuration fixes `num_envs`, `max_iterations`, `num_steps_per_env` and the supplied network dimensions. Custom actor and critic designs must respect the parameter budget.
 
 **Fixed components**:
 - Environment and reward functions
@@ -90,16 +90,17 @@ PPO algorithm hyperparameters (`learning_rate`, `entropy_coef`, `num_learning_ep
 - Observation / action spaces
 
 ## Evaluation
-Trained in Isaac Gym (4096 parallel envs, official XBot iteration budget), then evaluated on **100 diverse random commands in MuJoCo (sim2sim transfer)**:
+Trained in Isaac Gym (4096 parallel envs, official XBot iteration budget), then evaluated in MuJoCo (sim2sim transfer) on **100 random commands per condition**. The public conditions cover diverse commands and mostly forward motion. A held-out condition also tests transfer.
 
 **Test procedure**:
-1. Sample 100 random commands from ranges:
+1. For diverse commands, sample from these ranges:
    - `vx`: [-0.5, 1.0] m/s
    - `vy`: [-0.4, 0.4] m/s
    - `dyaw`: [-0.5, 0.5] rad/s
+   The forward condition uses `vx` in [0.3, 1.0], `vy` in [-0.1, 0.1] and `dyaw` in [-0.2, 0.2].
 2. For each command, run a 10-second episode in MuJoCo.
 3. **Success criteria** (per command):
-   - Robot doesn't fall (base height > 0.3 m, |roll|, |pitch| < 0.5 rad)
+   - Robot doesn't fall (base height ≥ 0.3 m, |roll|, |pitch| ≤ 0.5 rad)
    - Average velocity tracking error < 0.5 (linear-norm + |yaw| error)
 
 **Metrics**:

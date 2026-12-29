@@ -40,7 +40,7 @@ Your `CustomCritic` must:
     available
   - `t=None` means "whole sequence"; otherwise `t` is an integer time
     index
-  - Returns `q` with shape `(B, T, n_agents, 1)`. The learner later does
+  - Returns `q` with shape `(B, T, n_agents, 1)` for the whole sequence and `(B, 1, n_agents, 1)` for a single time index. The learner later does
     `.squeeze(3)`, so the trailing singleton is mandatory.
 
 ## Reference Implementations
@@ -63,12 +63,10 @@ serve as design points spanning the literature:
   (arXiv:2205.14953, NeurIPS 2022); the MAPPO actor is kept unchanged.
 
 ## Evaluation
-Performance is measured by **test win rate** (`battle_won_mean`) averaged
-over the SMAC test episodes with the greedy policy, evaluated separately
-per map and recorded under setup-specific metric keys:
-
-- Primary: `test_battle_won_mean_<map>` (higher is better)
-- Secondary: `test_return_mean_<map>` (higher is better)
+The final test on each map uses 32 episodes. The score weights the
+normalized test win rate (`test_battle_won_mean_<map>`) and mean return
+(`test_return_mean_<map>`) equally. Higher is better for both. The task
+combines map scores using their geometric mean.
 
 A strong centralized critic should generalize across cooperative maps of
 varying difficulty rather than specialize to one scenario.

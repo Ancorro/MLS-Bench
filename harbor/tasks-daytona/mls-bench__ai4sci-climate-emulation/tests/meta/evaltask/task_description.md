@@ -22,7 +22,7 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   temperature (`state_t`), specific humidity (`state_q0001`), cloud ice (`state_q0002`),
   cloud liquid (`state_q0003`), zonal wind (`state_u`), meridional wind (`state_v`),
   ozone (`pbuf_ozone`), methane (`pbuf_CH4`), nitrous oxide (`pbuf_N2O`).
-- 16–17 single-level (surface/TOA) scalar variables:
+- 16 single-level (surface/TOA) scalar variables:
   surface pressure, solar insolation, heat fluxes, wind stress, albedos,
   surface type fractions, snow depths.
 
@@ -34,11 +34,11 @@ Modify the `Custom` model class in `custom_emulator.py` to implement a better ne
   net shortwave, longwave down, snow/rain precipitation, direct/diffuse solar.
 
 ## Fixed Pipeline
-Dataset loading, input/output normalization, train/val/test splits, optimizer choice and schedule, loss function, and the multi-budget evaluation harness are all fixed by the scaffold. Only the `Custom` architecture is editable.
+Dataset loading, input/output normalization, train/val/test splits, optimizer choice and schedule, loss function, and the multi-budget evaluation harness are all fixed by the scaffold. You may edit the `Custom` architecture and set `learning_rate`, `weight_decay`, and `patience` in `CONFIG_OVERRIDES`.
 
 ## Evaluation
-- **Primary metric**: Normalized MSE (NMSE = MSE / Var(target), lower is better).
-- **Secondary metrics**: R² (higher is better), RMSE, plus separate `ml_nmse` (multi-level) and `sl_nmse` (single-level) breakdowns.
+- **Normalized MSE** (lower is better): Average MSE / Var(target) over dimensions with target variance above 0.01, capping each ratio at 1. If none qualify, use mean squared error.
+- **Scoring**: Each budget gives equal weight to normalized scores for NMSE, R² (higher is better), RMSE, multi-level NMSE and single-level NMSE. Lower errors are better.
 - **Training budgets**: 30 epochs (short), 100 epochs (medium), 200 epochs (long).
 - All three training budgets are run; improvements should be consistent across all three.
 

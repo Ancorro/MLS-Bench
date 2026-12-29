@@ -42,7 +42,7 @@ Your `CustomCritic` must:
     available
   - `t=None` means "whole sequence"; otherwise `t` is an integer time
     index
-  - Returns `q` with shape `(B, T, n_agents, 1)`. The learner later does
+  - Returns `q` with shape `(B, T, n_agents, 1)` for the whole sequence and `(B, 1, n_agents, 1)` for a single time index. The learner later does
     `.squeeze(3)`, so the trailing singleton is mandatory.
 
 ## Reference Implementations
